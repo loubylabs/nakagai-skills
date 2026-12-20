@@ -78,10 +78,15 @@ in its place.
 
 ## Report
 
-Lead with the counts the answer gives: how many stocks matched, out of how many were
-tested. Then the first rows as a small table: ticker, price, market cap, and the facts
-the screen read. Mark a fact that is `stale` or `unavailable` (the row's `not_ok`). Say
-when the screen ran, and give the run's `url` so the user can open it.
+Lead with the counts: `matched` stocks out of `screened`. Say how many were `skipped`
+for missing data, if any.
+
+Rows with `matched: true` come first, and rows that did not match follow them. Show only
+the matched rows, as a small table: ticker, price, market cap, and the facts the screen
+read. Mark a fact that is `stale` or `unavailable` (the row's `not_ok`).
+
+Say when the screen ran (`completed_at`). The run's `url` is a path: give it as
+`https://app.nakag.ai` plus that path so the user can open it.
 
 A Congress fact counts buys filed in 30 days. A filing can come 45 days or more after
 the trade: say so when the screen uses it.
