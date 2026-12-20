@@ -28,20 +28,23 @@ Add `get_company_facts(symbol)` only when the user asks what the company does or
 
 ## How to read each answer
 
-- **Quote.** `chg` is a fraction of the last regular close. `at` is a UTC time. If
-  `session` is not the regular session, say the market was closed and which session the
-  price is from.
-- **Technicals.** `as_of` is the bar's time in epoch seconds: turn it into a date. Use the
-  `SMA 50` and `SMA 200` rows' `value`. Compare them with the price from `get_quote`, and
-  say which price you used. Give RSI 14 as a number.
-- **Trend.** Read `trends` only: one entry for each direction, with `shape`, `sessions`
-  and `confluence_latest` (the number of strategies that agreed at that direction's
-  latest session). Leave the long `clusters` list alone.
-- **News.** Stories are ranked, not sorted by date. Give each headline with its
-  `publishedAt` date. Skip a story that only repeats a filing you already report.
+- **Quote.** Give `last` and `prev_close`. `chg` is the change of `last` against
+  `prev_close`, as a fraction. `at` is a UTC time: say how old the price is. If `session`
+  is not the regular session, say the market was closed and which session the price is from.
+- **Technicals.** `as_of` is the bar's time in epoch seconds: turn it into a US Eastern
+  date. Use the `SMA 50` and `SMA 200` rows' `value`. Compare them with the price from
+  `get_quote`, and say which price you used. Give RSI 14 as a number.
+- **Trend.** Read `trends` first: an entry for a direction has `shape`, `sessions`,
+  `cluster_count` and `confluence_latest` (the number of strategies that agreed at that
+  direction's latest session). Then look through `clusters` for one thing only: whether
+  the other direction also fired in those sessions. Do not list the clusters.
+- **News.** Stories are ranked, not sorted by date. Take the newest one or two by
+  `publishedAt` that are about this company. Skip a story that only repeats a filing you
+  already report.
 - **Filings.** A row's `kind` is `event`, `dilution` or `stake`. A shelf or an offering
   is `dilution`: report it as a filing.
-- **Insiders.** Give the role, shares, value and `filed_at`. Say when `planned` is true.
+- **Insiders.** Give the role, shares, value and `filed_at`. Say when `planned` or
+  `tax_sale` is true.
 
 ## Report
 
@@ -49,8 +52,8 @@ Lead with one sentence: the price, the day's change, the session and its time. T
 most five short lines:
 
 - **Chart:** price against the 50-day and 200-day averages, and RSI 14, with the bar's date.
-- **Signals:** each direction's `shape` and `confluence_latest`, or "not on your watchlist".
-  When both directions are active, say the strategies disagree.
+- **Signals:** each direction's `shape` with its counts, or "not on your watchlist".
+  When both directions fired, say the strategies disagree.
 - **News:** one or two headlines with their dates. A headline is not a verified cause.
 - **Filings:** what was filed and when, or "none in 30 days".
 - **Insiders:** buys and sales with role, value and filing date, or "none in 30 days".

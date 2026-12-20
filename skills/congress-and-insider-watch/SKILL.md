@@ -53,14 +53,18 @@ the trade dates (`first_trade` to `last_trade`), and the filing date (`filed_at`
   insider filings".
 
 **Funds.** Give the 13F `period` first. Then for each holder: the fund, the holding, and
-its `change` against the quarter before (a label such as added, new or trimmed).
+its `change` against the quarter before (`added`, `new`, `trimmed` or `same`). Group the
+rows of one fund together.
 
-- The list comes largest weight first. It is a list of the biggest holders, not of buyers.
+- The list comes largest weight first and is cut at `limit`. It is the biggest holders,
+  not every buyer. For a "who is buying" question, name the holders marked `added` or
+  `new`, and say that the list shows the 10 largest only.
 - A row with `put_call` set is an option position, not shares. Say so.
 - A row with `stale` true is from an older period. Give that row's own `period`.
 - A 13F lists long US positions only.
 
-When a read returns nothing, say what was empty and the window you used.
+When a read returns nothing, say what was empty and the window you used. The Congress
+and insider windows count by filing date. Give each source's `updated_at` date once.
 
 ## Do not
 

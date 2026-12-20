@@ -16,11 +16,17 @@ Read `references/house-rules.md` first. Its rules come before these steps.
 Only `get_signals` returns a signal's `id`.
 
 1. Use a signal already in this conversation if there is one.
-2. If not, call `get_signals(since="1d")`. Never use a wider window: the read has no
-   stock filter and a week can be thousands of signals. Keep only the signals for the
-   stock the user named.
-3. If the stock has no signal in that window, say so and stop. Tell the user the tool
-   reads the last day of signals.
+2. If not, call `get_signals(since="1d")`. The read has no stock filter, so keep only the
+   signals for the stock the user named. Read `withheld` too: if `withheld.count` is above
+   zero, say that signals exist and were held back.
+3. If the stock has no signal in that window, call `get_signals(since="3d")` once. This
+   covers a weekend or a market holiday. Never use a wider window: a week can be
+   thousands of signals.
+4. If there is still no signal, say so, say that you read the last 3 days, and stop. Ask
+   the user which signal they mean if they have one in mind.
+
+This read also moves your place forward. A later `get_signals()` with no window shows
+only signals newer than the ones you just read, so keep what you read.
 
 If the user did not say which signal, take the one on the newest bar (`bar_ts`). If
 several strategies fired on that bar in the same direction, they are one item: check up

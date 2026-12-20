@@ -12,8 +12,10 @@ Read `references/house-rules.md` first. Its rules come before these steps.
 
 ## Step 1: say the screen back
 
-Before you run it, say the conditions back in one line and say that it costs 1 credit.
-If the sentence is unclear ("good stocks"), ask what facts they mean. Do not pick for them.
+Say the conditions back in one line and say that the screen costs 1 credit. When the
+user asked for a screen and the conditions are clear, run it in the same turn. When the
+sentence is unclear ("good stocks"), ask what facts they mean and wait. Do not pick for
+them.
 
 ## Step 2: build it
 
@@ -23,21 +25,44 @@ Use `quick_json` when the named filters cover the sentence. It needs no rule wri
 {"filters": ["insider_buying", "high_short"], "sectors": ["Technology"]}
 ```
 
-- `filters`, up to 4: `under_5`, `cap_10b`, `cap_under_2b`, `up_5`, `down_5`,
-  `avg_vol_1m`, `below_ncav`, `insider_buying`, `congress_buying`, `fund_favorite`,
-  `earnings_week`, `in_the_news`, `high_short`.
-- `sectors`: Technology, Financials, Health Care, Consumer Discretionary, Consumer
-  Staples, Energy, Industrials, Materials, Utilities, Real Estate, Communication Services.
+`filters`, up to 4. All of them must hold:
+
+| Filter | Means |
+|---|---|
+| `under_5` | price under $5 |
+| `cap_10b` | market value $10B or more |
+| `cap_under_2b` | market value under $2B |
+| `up_5` / `down_5` | up or down 5% or more today |
+| `avg_vol_1m` | average volume 1M shares or more (20 sessions) |
+| `below_ncav` | price below net current asset value |
+| `insider_buying` | at least 1 insider bought on the open market in 30 days |
+| `congress_buying` | at least 1 member of Congress filed a buy in 30 days |
+| `fund_favorite` | held by 3 or more of the tracked funds |
+| `earnings_week` | reports earnings within 7 days |
+| `in_the_news` | 3 or more new stories in 7 days |
+| `high_short` | 20% or more of shares sold short |
+
+`sectors`: Technology, Financials, Health Care, Consumer Discretionary, Consumer
+Staples, Energy, Industrials, Materials, Utilities, Real Estate, Communication Services.
 
 Use `spec_json` (ScreenSpec v1) when the sentence needs a number the filters do not
-carry. The facts are: `price`, `change_pct`, `gap_pct`, `market_cap`,
-`shares_outstanding`, `price_to_ncav`, `session_volume`, `avg_volume_20d`,
-`short_pct_outstanding`, `days_to_cover`, `short_interest_change_pct`,
-`insider_buyers_30d`, `insider_buy_usd_30d`, `congress_buyers_30d`, `fund_holders`,
-`fund_holders_added`, `days_to_earnings`, `news_new_stories`, `shelf_filings_365d`,
-`offering_filings_365d`, `atm_offerings_365d`. The timeframe is `1d` only. If the
-validator returns errors, they come back word for word: fix the JSON and send it again
-with the same key.
+carry. Percent facts are whole numbers: 5 means 5%.
+
+```json
+{"version": 1, "tf": "1d", "conditions": {"all": [
+  {"lhs": {"fact": "short_pct_outstanding"}, "op": ">=", "rhs": 30},
+  {"lhs": {"fact": "insider_buy_usd_30d"}, "op": ">=", "rhs": 1000000}
+]}}
+```
+
+`conditions` takes `all`, `any` and `not` groups. The facts are: `price`, `change_pct`,
+`gap_pct`, `market_cap`, `shares_outstanding`, `price_to_ncav`, `session_volume`,
+`avg_volume_20d`, `short_pct_outstanding`, `days_to_cover`,
+`short_interest_change_pct`, `insider_buyers_30d`, `insider_buy_usd_30d`,
+`congress_buyers_30d`, `fund_holders`, `fund_holders_added`, `days_to_earnings`,
+`news_new_stories`, `shelf_filings_365d`, `offering_filings_365d`,
+`atm_offerings_365d`. The timeframe is `1d` only. If the validator returns errors, they
+come back word for word: fix the JSON and send it again with a new key.
 
 There is no float fact. If the user asks for float, say so. Do not use shares outstanding
 in its place.
@@ -46,16 +71,20 @@ in its place.
 
 1. Call `run_screen` with one of the two JSON strings and an `idempotency_key`: a new
    UUID for this screen. Use the same key again only to retry the same request.
-2. A screen of stored facts returns finished. Any other returns a `run_id`: call
+2. If the answer already has rows, the screen is finished. If its status is running, call
    `get_screen_run(run_id)` until it settles. Polling costs nothing.
 3. Read more rows with `get_screen_run(run_id, offset=next_offset)` only if the user
    wants more than the first page.
 
 ## Report
 
-Lead with the count: "37 of 5,912 stocks matched." Then the first rows as a small table:
-ticker, price, market cap, and the facts the screen read. Mark a fact that is `stale` or
-`unavailable`. Give the run's `url` so the user can open it.
+Lead with the counts the answer gives: how many stocks matched, out of how many were
+tested. Then the first rows as a small table: ticker, price, market cap, and the facts
+the screen read. Mark a fact that is `stale` or `unavailable` (the row's `not_ok`). Say
+when the screen ran, and give the run's `url` so the user can open it.
+
+A Congress fact counts buys filed in 30 days. A filing can come 45 days or more after
+the trade: say so when the screen uses it.
 
 On the Free plan a run with more than 5 matches returns 5 rows and a `locked` block. Give
 the true count, show the 5, and pass on `locked.message` as it is written.

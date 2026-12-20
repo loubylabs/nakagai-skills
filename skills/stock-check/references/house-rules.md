@@ -20,7 +20,8 @@ adviser. Nakag.ai places no orders through these skills.
 
 ## Name the source and the date
 
-- Name the tool behind each fact, once, in plain words ("from `get_news`").
+- Name the tool behind each fact in plain words ("from `get_news`"). Once for each line
+  or block of the answer is enough.
 - Give the date or time the data carries. Stored data can be hours or weeks old.
 - `get_quote` is a display price. Say its session (pre-market, regular, after-hours,
   overnight) and its time. Do not web-search a US stock price.
@@ -32,8 +33,11 @@ adviser. Nakag.ai places no orders through these skills.
 - A tool's own verdict words are not facts to pass on. Do not quote a `lean` or `summary`
   label ("strong_bullish"), and do not quote an option hint from a signal's
   `expressions`. Give the numbers behind them.
-- A strategy named `priv_...` is the user's own custom strategy. Call it "your custom
-  strategy", not by its id.
+- A strategy named `priv_...` is the user's own custom strategy. Call it by its `label`
+  when the tool gives one, or "your custom strategy". Never show the `priv_` id.
+- A trend `shape` (escalating, conflicting, persisting, fading) is the scanner's label
+  for how often strategies fired. It measures nothing and predicts nothing. Give it with
+  the counts beside it.
 - `get_news` and a mover's `why`: a headline is stored news, not a verified cause of a move.
 - `get_gex_levels` is untested context. Never use it as a trigger.
 
@@ -59,13 +63,17 @@ adviser. Nakag.ai places no orders through these skills.
 ## Big answers
 
 - `get_signals` returns every new signal on the watchlist and has no stock filter. A wide
-  window can be thousands of signals. Never pass a `since` wider than `"1d"`.
+  window can be thousands of signals. Never pass a `since` wider than `"3d"`, and use
+  `"3d"` only when a skill tells you to.
 - When a tool returns a long list, report counts and the few newest rows. Do not paste it.
+- If an answer is too long for you to read in full, say so. Report the part you read. Do
+  not give a total, and do not say that nothing fired.
 
 ## Limits and cost
 
 - Each read costs the user a small part of their monthly credits. Call only the tools the
-  question needs. Do not call a tool twice for the same fact.
+  question needs. Do not call a tool twice for the same fact. Polling a run or a job
+  that a skill tells you to poll is not a repeat, and it costs nothing.
 - If a tool answers `out_of_credits`, tell the user the reset date it gives and stop.
 - On the Free plan a screen shows its first 5 matches and a `locked` block. Tell the user
   the true match count and pass on `locked.message`. Do not retry, re-sort, or split the

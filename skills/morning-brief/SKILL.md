@@ -12,36 +12,37 @@ Read `references/house-rules.md` first. Its rules come before these steps.
 
 ## Steps
 
-1. Call `get_signals`.
-   - On the first call in a new connection, pass `since="today"`. After that, call it
-     with no arguments: it returns only what is new since the last read. Never pass a
-     window wider than `"1d"`.
-   - The read can be long. Count the signals for each stock first. Report from the
-     counts and the newest bar of each stock. Do not list every signal.
+1. Call `get_signals(since="today")` when the user asks about today, or when this is the
+   first read in this conversation. Call `get_signals()` with no arguments for "what is
+   new": it returns only the signals since your last read.
    - Read `withheld` before you report. If `signals` is empty and `withheld.count` is
      above zero, signals exist and were held back. Say so and say why.
+   - The read can be long. Count the signals for each stock first. Report from the
+     counts and the newest bar of each stock. Do not list every signal.
+   - If the answer is too long for you to read in full, say so. Report the part you read
+     and do not give a total.
 2. Group the signals by stock. Signals that agree (`agree` above 1) are one item: name
    the strategies in `agree_plays` together.
-3. Take at most the 3 stocks with the most agreeing strategies. For each, call
-   `get_news(symbol, limit=3)` and `get_sec_events(symbol, days=7)`.
+3. Take at most the 3 stocks with the most agreeing strategies. Break a tie by the newest
+   bar. For each, call `get_news(symbol, limit=3)` and `get_sec_events(symbol, days=7)`.
 4. If nothing fired, call nothing more.
 
-This costs about 1 credit on a busy day. Do not add reads to it.
+That is at most 7 reads, which is less than 1 credit. Do not add reads to it.
 
 ## Report
 
-Lead with the count: "4 signals on 2 of your 10 stocks since yesterday."
+Lead with the count and the window you read: "4 signals on 2 stocks today."
 
-Then one short block for each stock that fired:
+Then one short block for each of the top stocks:
 
 - The direction, the timeframe, and what the rule saw (the signal's `plain` text).
 - The strategies that agreed, by name.
 - The newest headline and any new filing, each with its date.
 
-Close with the stocks that fired but did not make the top 3, as one line of tickers.
+Close with the other stocks that fired, as one line of tickers.
 
-When nothing fired, say "No signals on your watchlist since your last look", and stop.
-That is a full answer.
+When nothing fired, say "No signals on your watchlist today" (or "since your last look"
+for a read with no window), and stop. That is a full answer.
 
 ## Scheduled runs
 
