@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "nakagai": {
+      "type": "http",
+      "url": "https://api.nakag.ai/mcp/"
+    }
+  }
+}
