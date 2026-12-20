@@ -1,2 +1,93 @@
-# nakagai-skills
-Skills that teach your AI agent to use Nakag.ai: free stock signals, Congress and insider filings, news and market screens. Facts only, no advice.
+# Nakag.ai skills
+
+Six skills that teach your AI agent to use [Nakag.ai](https://www.nakag.ai/?utm_source=skills&utm_campaign=pack):
+free technical stock signals, Congress and insider filings, news, and full-market
+screens, sent to you and your agent.
+
+The skills are plain Markdown. They run no code on your computer. They tell the agent
+which Nakag.ai tool to call, in what order, and how to report it: every fact with its
+source and its date, and no advice.
+
+## What you can ask
+
+| Ask your agent | Skill |
+|---|---|
+| "Set me up. I follow NVIDIA, Tesla and Palantir." | `watchlist-setup` |
+| "What did members of Congress buy this month?" | `congress-and-insider-watch` |
+| "Tell me about NVIDIA." | `stock-check` |
+| "What fired on my watchlist today?" | `morning-brief` |
+| "Find small caps where an insider bought and short interest is high." | `market-screen` |
+| "Has this signal worked on this stock before?" | `signal-evidence` |
+
+## Before you start
+
+You need a free Nakag.ai account. It takes about one minute and no card.
+[Make one here](https://www.nakag.ai/tutorials/connect-claude?utm_source=skills&utm_campaign=pack).
+
+A free account gives 20 credits a month. One answer from these skills uses about 0.1 to
+1 credit.
+
+## Install
+
+### Claude app (web or desktop)
+
+1. Open **Customize**, then **Plugins**.
+2. Choose **Add**, then **Add marketplace**, and enter `loubylabs/nakagai-skills`.
+3. Select **Nakag.ai**, then **Add**.
+4. Open the plugin. Under **Connectors**, connect Nakag.ai and press **Allow**.
+
+The skills then work in chat on your phone too.
+
+### Claude Code
+
+```
+/plugin install nakagai --marketplace loubylabs/nakagai-skills
+```
+
+Then run `/mcp` and sign in to `nakagai`. If you already connected Nakag.ai with a
+token, the plugin uses that connection.
+
+### Codex, Grok and other agents
+
+```
+npx skills add loubylabs/nakagai-skills
+```
+
+Then connect the Nakag.ai MCP server at `https://api.nakag.ai/mcp/`. The
+[pairing page](https://app.nakag.ai/agent/pairing) gives a ready command for your agent.
+
+## What these skills will not do
+
+- They give no advice and no forecasts. They report stored facts.
+- They place no orders.
+- They promise no result. A past record is a count of what happened, shown beside its
+  baseline. It is not a chance of what happens next.
+
+The rules every skill follows are in [`house-rules.md`](house-rules.md).
+
+## What data leaves your computer
+
+The skills send nothing by themselves. Your agent calls the Nakag.ai MCP server at
+`https://api.nakag.ai/mcp/` with your account's sign-in. It sends the tickers and the
+screens you ask about, and it reads and edits your Nakag.ai watchlist when you ask.
+See the [privacy policy](https://www.nakag.ai/legal/privacy).
+
+## Safety
+
+Install skills only from a source you trust. These skills have no scripts, fetch nothing
+from the web, and name one server: `api.nakag.ai`. Read any `SKILL.md` before you install
+it. That is the whole skill.
+
+## For contributors
+
+`house-rules.md` is the one source of the rules. Each skill carries a copy so that a
+skill installed alone still has them.
+
+```
+python3 scripts/check.py --write   # copy the rules into each skill
+python3 scripts/check.py           # what CI runs
+```
+
+Nakag.ai is not a broker or an investment adviser. Nothing here is financial advice.
+
+MIT license.

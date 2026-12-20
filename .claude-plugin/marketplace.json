@@ -1,0 +1,12 @@
+{
+  "name": "nakagai-skills",
+  "description": "Skills for Nakag.ai, the free stock signals service for you and your agent.",
+  "owner": { "name": "Louby Labs" },
+  "plugins": [
+    {
+      "name": "nakagai",
+      "source": "./",
+      "description": "Six skills that teach your agent to use Nakag.ai. Facts only, no advice."
+    }
+  ]
+}

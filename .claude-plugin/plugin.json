@@ -1,0 +1,14 @@
+{
+  "name": "nakagai",
+  "displayName": "Nakag.ai",
+  "version": "0.1.0",
+  "description": "Six skills that teach your agent to use Nakag.ai: free technical stock signals, Congress and insider filings, news and full-market screens. Facts only, no advice.",
+  "author": { "name": "Louby Labs", "url": "https://www.nakag.ai" },
+  "homepage": "https://www.nakag.ai/tutorials?utm_source=skills&utm_campaign=pack",
+  "repository": "https://github.com/loubylabs/nakagai-skills",
+  "license": "MIT",
+  "privacyPolicyUrl": "https://www.nakag.ai/legal/privacy",
+  "termsOfServiceUrl": "https://www.nakag.ai/legal/terms",
+  "documentationUrl": "https://www.nakag.ai/tutorials",
+  "supportUrl": "https://github.com/loubylabs/nakagai-skills/issues"
+}
