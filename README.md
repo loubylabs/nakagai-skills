@@ -1,8 +1,8 @@
 # Nakag.ai skills
 
-Six skills that teach your AI agent to use [Nakag.ai](https://www.nakag.ai/?utm_source=skills&utm_campaign=pack):
-free technical stock signals, Congress and insider filings, news, and full-market
-screens, sent to you and your agent.
+Skills that teach your AI agent to use [Nakag.ai](https://www.nakag.ai/?utm_source=skills&utm_campaign=pack):
+free technical stock signals, Congress and insider filings, news, full-market screens,
+and a test of your own idea on past prices, sent to you and your agent.
 
 The skills are plain Markdown. They run no code on your computer. They tell the agent
 which Nakag.ai tool to call, in what order, and how to report it: every fact with its
@@ -18,6 +18,7 @@ source and its date, and no advice.
 | "What fired on my watchlist today?" | `morning-brief` |
 | "Find small caps where an insider bought and short interest is high." | `market-screen` |
 | "Has this signal worked on this stock before?" | `signal-evidence` |
+| "Test this idea on NVIDIA: buy when RSI crosses back above 30." | `test-an-idea` |
 
 ## Before you start
 
@@ -25,7 +26,7 @@ You need a free Nakag.ai account. It takes about one minute and no card.
 [Make one here](https://www.nakag.ai/tutorials/connect-claude?utm_source=skills&utm_campaign=pack).
 
 A free account gives 20 credits a month. One answer from these skills uses about 0.1 to
-1 credit.
+1 credit. A test of an idea costs 1 credit, and a free account has 5 tests a day.
 
 ## Install
 
