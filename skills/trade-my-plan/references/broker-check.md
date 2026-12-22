@@ -28,7 +28,8 @@ missing and why the skill needs it:
 Write the tool names you found at the top of `trade-journal.md`, under "Broker tools", so
 the next run does not search again. Check them again if a call fails as unknown.
 
-If the broker shows one account, use it, and tell the user its name on the first run. If
+If the broker shows one account, use it, and tell the user on the first run which
+account that is, by the name or number the broker gives, if it gives one. If
 the user has more than one account at the broker, use only the plan's `broker account`.
 If there is more than one and you cannot tell which account a tool acts on, stop and ask.
 

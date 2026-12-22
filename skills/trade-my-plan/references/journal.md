@@ -44,6 +44,8 @@ the start of a run means a run stopped in the middle: the skill's step 1 settles
 - stop: $176.10, good-till-cancelled, broker order id ord-119, read back 10:32 ET
 - exit by: 5 sessions (2026-12-29; the fill date is session 1, 2026-12-25 is a holiday),
   target none
+- sale: (only when a sale is sent) day market sell, broker order id, and its result:
+  filled, or cancelled with the shares that filled
 - exit: (empty until closed) shares, price, date, reason (stop | sessions | target | user)
 - result: (empty until closed) dollars won or lost
 ```

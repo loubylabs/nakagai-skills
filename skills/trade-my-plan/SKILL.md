@@ -131,8 +131,12 @@ For each other plan position, in this order:
    with a yes. Read the stop order first: if it has filled, the position is closed, so do
    not sell. Cancel the stop and read back that it is cancelled. Send a day market sell
    for the shares. Read it back, and write the exit in the journal.
-4. **A sale that has not filled when the run ends:** cancel the sale. Read back its final
-   filled count. Place a stop for the shares that are left, and read it back.
+4. **Wait for the sale, five minutes at most,** reading the order again. If it has not all
+   filled: cancel the sale. Read back its final filled count. Place a stop for the shares
+   that are left, and read it back.
+
+Finish one position, with its sale filled or its stop back in place, before you touch the
+next position. No position waits without a stop while you work on another one.
 
 ### Step 3: check the limits
 
@@ -166,8 +170,9 @@ one with the earliest `bar_ts`, and use its `stop` and `target`. If two have the
 
 If there are more stocks than the limits allow, take them in the order they fired,
 earliest `bar_ts` first. Stocks with the same `bar_ts` go in the order of the plan's
-`stocks` list. In `ask` mode, show them all in that order and let the user
-choose. Never rank them by which looks better.
+`stocks` list. In `ask` mode, each "Send it?" in that order is the user's choice: a no
+moves on to the next stock. Tell the user how many stocks matched and how many the limits
+allow, so that they can choose. Never rank them by which looks better.
 
 No match: say so in one line, and say how many signals you read. Go to step 10.
 
