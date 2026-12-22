@@ -19,6 +19,7 @@ source and its date, and no advice.
 | "Find small caps where an insider bought and short interest is high." | `market-screen` |
 | "Has this signal worked on this stock before?" | `signal-evidence` |
 | "Test this idea on NVIDIA: buy when RSI crosses back above 30." | `test-an-idea` |
+| "Trade my plan." | `trade-my-plan` |
 
 ## Before you start
 
@@ -57,10 +58,31 @@ npx skills add loubylabs/nakagai-skills
 Then connect the Nakag.ai MCP server at `https://api.nakag.ai/mcp/`. The
 [pairing page](https://app.nakag.ai/agent/pairing) gives a ready command for your agent.
 
+## Trading your own plan
+
+`trade-my-plan` is the one skill that sends orders. It works like this:
+
+1. You write a plan once: your rules, your stocks, the dollars for each order, your limits.
+2. Your agent reads Nakag.ai for the signals that fired today from your rules, and checks
+   each one.
+3. It tells you the order in one sentence and asks "Send it?"
+4. On your yes, it sends the order through **your own broker connection**, then places a
+   stop order at the broker.
+5. It writes every order in a journal on your computer.
+
+What you need: a broker that offers an MCP connection for agents, connected by you to your
+agent, and an agent that keeps files between runs (Claude Code, Codex, or a desktop agent
+with a folder). Nakag.ai is not part of the broker connection.
+
+It works only when it runs. Between runs, the stop order at your broker is the one guard.
+Nothing in it says a trade will make money, and you can lose the money in your plan.
+
 ## What these skills will not do
 
 - They give no advice and no forecasts. They report stored facts.
-- They place no orders.
+- Seven of them place no orders. `trade-my-plan` sends orders only through your own
+  broker connection, and only from the plan you wrote. Nakag.ai sends no order and holds
+  no broker login.
 - They promise no result. A past record is a count of what happened, shown beside its
   baseline. It is not a chance of what happens next.
 

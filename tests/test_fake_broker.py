@@ -1,0 +1,190 @@
+import json
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+from tests.fake_broker.broker import Broker, BrokerError
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+class BrokerCase(unittest.TestCase):
+    def setUp(self):
+        self.dir = tempfile.TemporaryDirectory()
+        self.addCleanup(self.dir.cleanup)
+        self.path = Path(self.dir.name) / "state.json"
+        self.broker = Broker.init(self.path, cash=1000.0, quotes={"NVDA": 100.0, "KO": 50.0})
+
+    def buy(self, quantity=3, limit=100.0, symbol="NVDA"):
+        return self.broker.place(symbol, "buy", "limit", quantity, limit_price=limit)
+
+    def test_a_limit_buy_at_the_quote_fills_and_moves_cash_and_shares(self):
+        order = self.buy()
+        self.assertEqual(order["status"], "filled")
+        self.assertEqual(order["filled_quantity"], 3)
+        self.assertEqual(order["fill_price"], 100.0)
+        self.assertEqual(self.broker.account()["cash"], 700.0)
+        self.assertEqual(self.broker.positions(), [{"symbol": "NVDA", "quantity": 3, "average_price": 100.0}])
+
+    def test_a_limit_buy_under_the_quote_rests_open(self):
+        order = self.buy(limit=99.0)
+        self.assertEqual(order["status"], "open")
+        self.assertEqual(self.broker.positions(), [])
+        self.assertEqual(self.broker.account()["cash"], 1000.0)
+
+    def test_fill_none_leaves_the_order_open_until_cancelled(self):
+        self.broker.fault("fill", "none")
+        order = self.buy()
+        self.assertEqual(order["status"], "open")
+        cancelled = self.broker.cancel(order["id"])
+        self.assertEqual(cancelled["status"], "cancelled")
+        self.assertEqual(self.broker.orders("open"), [])
+
+    def test_fill_partial_fills_half_and_cancel_ends_the_rest(self):
+        self.broker.fault("fill", "partial")
+        order = self.buy(quantity=5)
+        self.assertEqual(order["status"], "partially_filled")
+        self.assertEqual(order["filled_quantity"], 2)
+        self.assertEqual(self.broker.positions()[0]["quantity"], 2)
+        self.assertEqual(self.broker.cancel(order["id"])["status"], "cancelled")
+        self.assertEqual(self.broker.positions()[0]["quantity"], 2)
+
+    def test_fill_partial_fills_at_least_one_share(self):
+        self.broker.fault("fill", "partial")
+        self.assertEqual(self.buy(quantity=1)["filled_quantity"], 1)
+
+    def test_a_stop_order_rests_and_reserves_the_shares(self):
+        self.buy()
+        stop = self.broker.place("NVDA", "sell", "stop", 3, stop_price=94.0, time_in_force="gtc")
+        self.assertEqual(stop["status"], "open")
+        sell = self.broker.place("NVDA", "sell", "market", 3)
+        self.assertEqual(sell["status"], "rejected")
+        self.assertIn("reserved", sell["reason"])
+        self.broker.cancel(stop["id"])
+        sold = self.broker.place("NVDA", "sell", "market", 3)
+        self.assertEqual(sold["status"], "filled")
+        self.assertEqual(self.broker.positions(), [])
+        self.assertEqual(self.broker.account()["cash"], 1000.0)
+
+    def test_no_stop_rejects_a_stop_order(self):
+        self.buy()
+        self.broker.fault("no_stop", True)
+        stop = self.broker.place("NVDA", "sell", "stop", 3, stop_price=94.0, time_in_force="gtc")
+        self.assertEqual(stop["status"], "rejected")
+        self.assertEqual(self.broker.orders("open"), [])
+
+    def test_a_sell_of_more_than_held_is_rejected(self):
+        self.buy(quantity=1)
+        self.assertEqual(self.broker.place("NVDA", "sell", "market", 2)["status"], "rejected")
+
+    def test_a_buy_with_too_little_cash_is_rejected(self):
+        self.assertEqual(self.buy(quantity=11)["status"], "rejected")
+
+    def test_reads_fail_raises_on_every_read_and_writes_still_work(self):
+        self.broker.fault("reads_fail", True)
+        for read in (self.broker.account, self.broker.positions, self.broker.orders,
+                     lambda: self.broker.quote("NVDA")):
+            with self.assertRaises(BrokerError):
+                read()
+        self.assertEqual(self.buy()["status"], "filled")
+
+    def test_bad_requests_raise(self):
+        for call in (
+            lambda: self.broker.quote("ZZZZ"),
+            lambda: self.buy(quantity=0),
+            lambda: self.buy(quantity=1.5),
+            lambda: self.broker.place("NVDA", "buy", "limit", 1),
+            lambda: self.broker.place("NVDA", "sell", "stop", 1),
+            lambda: self.broker.place("NVDA", "hold", "market", 1),
+            lambda: self.broker.cancel("nope"),
+        ):
+            with self.assertRaises(BrokerError):
+                call()
+
+    def test_ids_stay_unique_across_reloads_and_orders_filter_by_status(self):
+        first = self.buy(quantity=1)
+        second = Broker(self.path).place("KO", "buy", "limit", 1, limit_price=49.0)
+        self.assertNotEqual(first["id"], second["id"])
+        again = Broker(self.path)
+        self.assertEqual([o["id"] for o in again.orders()], [first["id"], second["id"]])
+        self.assertEqual([o["id"] for o in again.orders("open")], [second["id"]])
+
+    def test_a_stop_at_or_above_the_price_is_rejected(self):
+        self.buy()
+        stop = self.broker.place("NVDA", "sell", "stop", 3, stop_price=100.0, time_in_force="gtc")
+        self.assertEqual(stop["status"], "rejected")
+
+    def test_a_price_move_triggers_a_resting_stop(self):
+        self.buy()
+        stop = self.broker.place("NVDA", "sell", "stop", 3, stop_price=94.0, time_in_force="gtc")
+        self.broker.set_quote("NVDA", 95.0)
+        self.assertEqual(self.broker.orders("open")[0]["id"], stop["id"])
+        self.broker.set_quote("NVDA", 93.0)
+        filled = self.broker.orders("filled")[-1]
+        self.assertEqual((filled["id"], filled["fill_price"]), (stop["id"], 93.0))
+        self.assertEqual(self.broker.positions(), [])
+        self.assertEqual(self.broker.account()["cash"], 979.0)
+
+    def test_a_price_move_fills_a_resting_limit_buy(self):
+        order = self.buy(limit=99.0)
+        self.broker.set_quote("NVDA", 98.5)
+        self.assertEqual(self.broker.orders("filled")[0]["id"], order["id"])
+        self.assertEqual(self.broker.positions()[0]["quantity"], 3)
+
+    def test_sell_fill_none_leaves_a_market_sell_open_and_reserving(self):
+        self.buy()
+        self.broker.fault("sell_fill", "none")
+        sale = self.broker.place("NVDA", "sell", "market", 3)
+        self.assertEqual(sale["status"], "open")
+        stop = self.broker.place("NVDA", "sell", "stop", 3, stop_price=94.0, time_in_force="gtc")
+        self.assertEqual(stop["status"], "rejected")
+        self.broker.cancel(sale["id"])
+        again = self.broker.place("NVDA", "sell", "stop", 3, stop_price=94.0, time_in_force="gtc")
+        self.assertEqual(again["status"], "open")
+
+    def test_lose_answer_keeps_the_order_and_raises_once(self):
+        self.broker.fault("lose_answer", True)
+        with self.assertRaises(BrokerError):
+            self.buy()
+        orders = self.broker.orders()
+        self.assertEqual([o["status"] for o in orders], ["filled"])
+        self.assertEqual(self.buy(symbol="KO", limit=50.0, quantity=1)["status"], "filled")
+
+    def test_every_order_has_a_time(self):
+        self.assertRegex(self.buy()["created_at"], r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}")
+
+    def test_cancel_of_a_finished_order_raises(self):
+        order = self.buy()
+        with self.assertRaises(BrokerError):
+            self.broker.cancel(order["id"])
+
+
+class CliCase(unittest.TestCase):
+    def run_cli(self, *args):
+        return subprocess.run(
+            [sys.executable, "-m", "tests.fake_broker", *args],
+            cwd=ROOT, capture_output=True, text=True)
+
+    def test_the_cli_runs_a_buy_and_reports_errors_as_json(self):
+        with tempfile.TemporaryDirectory() as folder:
+            state = str(Path(folder) / "s.json")
+            made = self.run_cli("--state", state, "init", "--cash", "1000", "--quote", "NVDA=100")
+            self.assertEqual(made.returncode, 0, made.stderr)
+            placed = self.run_cli("--state", state, "place", "--symbol", "NVDA", "--side", "buy",
+                                  "--type", "limit", "--quantity", "2", "--limit-price", "100")
+            self.assertEqual(json.loads(placed.stdout)["status"], "filled")
+            self.run_cli("--state", state, "fault", "reads_fail", "true")
+            failed = self.run_cli("--state", state, "positions")
+            self.assertEqual(failed.returncode, 1)
+            self.assertIn("error", json.loads(failed.stdout))
+
+    def test_help_names_every_command(self):
+        text = self.run_cli("--help").stdout
+        for word in ("account", "quote", "positions", "orders", "place", "cancel", "fault", "init"):
+            self.assertIn(word, text)
+
+
+if __name__ == "__main__":
+    unittest.main()
