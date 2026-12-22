@@ -18,5 +18,8 @@ Faults, to meet the cases a real broker produces:
 | `fault fill partial` | a limit buy fills half its shares |
 | `fault no_stop true` | a stop order is rejected |
 | `fault reads_fail true` | every read fails |
+| `fault sell_fill none` | a market sell stays open |
+| `fault lose_answer true` | the next order is accepted, but its answer is an error |
+| `set-quote NVDA 93` | moves a price; a resting stop or limit buy it reaches fills |
 
 Run its tests with `python3 -m unittest discover -s tests -t .`.

@@ -9,19 +9,20 @@ that are still empty (the fill, the stop order's id, the exit).
 
 ## An order entry
 
-Write it when you send the order, with what you know. Fill the rest when you read the
-result from the broker.
+Write it **before** you send the order, with `status: sending` and the `buy` line. Fill
+the rest when you read the result from the broker. An entry that still says `sending` at
+the start of a run means a run stopped in the middle: the skill's step 1 settles it.
 
 ```markdown
 ## 2026-12-22 NVDA
 
-- status: open | closed | not filled | refused
+- status: sending | open | closed | not filled | not sent | refused
 - rule: MACD signal cross
 - signal id: 3f9a1c2b4d5e6f70
 - signal bar: 2026-12-22T15:00:00Z
 - facts read: past record 95 wins of 177 calls, baseline 404 of 741 days (hindsight);
-  next earnings 2027-02-24; 2 stories this week; short interest 1.1% of float (FINRA,
-  settled 2026-12-15)
+  next earnings 2027-02-24; 2 stories this week; short interest 1.1% of shares
+  outstanding (FINRA, settled 2026-12-15)
 - buy: 4 shares, day limit $182.40, sent 2026-12-22 10:31 ET, broker order id ord-118
 - fill: 4 shares at $182.35, 10:31 ET
 - stop: $176.10, good-till-cancelled, broker order id ord-119, read back 10:32 ET
@@ -52,8 +53,11 @@ One line for each match you did not trade, and for each run that sent nothing:
 ## Counting from the journal
 
 - **Open plan positions:** entries with `status: open` and a fill.
-- **New orders today:** entries dated today, whatever their status.
+- **New orders today:** entries dated today, whatever their status, `not sent` left out.
 - **Money in open positions:** shares times fill price, for open entries.
-- **Loss today:** the sum of `result` for entries closed today, when it is below zero.
+- **Loss today:** add the `result` of each entry closed today that lost money. Leave out
+  the entries that won. A $60 loss and a $50 gain are a loss today of $60.
+- **Closed:** an entry is closed when its stop order or its sale filled at the broker.
+  Read the order's status. Do not decide it from the broker's share count.
 - **Sessions open:** market sessions from the fill date to today. The fill date counts as
   session 1.

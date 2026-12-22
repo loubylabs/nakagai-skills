@@ -35,8 +35,14 @@ If the user has more than one account at the broker, use only the plan's
 
 - **Read back.** After every order and every cancel, read the order from the broker and
   report from that read. Never report from your own request.
-- **One order, one send.** Before you send, read today's orders. If an order for the same
-  stock, side and share count already exists from this run, do not send again.
+- **Which orders are yours.** An order at the broker is yours only when a journal line
+  matches its stock, side, share count and limit. Any other order is the user's. Never
+  adopt it, change it or cancel it.
+- **One order, one send.** Write the `sending` line in the journal first. Before you send,
+  read today's orders. If an order for the same stock and side already exists today, do
+  not send.
+- **Cancel, then read.** A cancel does not tell you the final fill. After every cancel,
+  read the order again and take the filled count from that read.
 - **After an unclear answer or a timeout,** read the broker's orders before anything
   else. If the order is there, go on from its status. If it is not there after two reads
   a few seconds apart, tell the user and ask before you send again.

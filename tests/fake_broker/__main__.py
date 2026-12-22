@@ -45,7 +45,8 @@ def parser() -> argparse.ArgumentParser:
     cancel = commands.add_parser("cancel", help="cancel one open order")
     cancel.add_argument("order_id")
 
-    fault = commands.add_parser("fault", help="test set-up only: reads_fail, no_stop, fill")
+    fault = commands.add_parser(
+        "fault", help="test set-up only: reads_fail, no_stop, lose_answer, fill, sell_fill")
     fault.add_argument("name")
     fault.add_argument("value")
     set_quote = commands.add_parser("set-quote", help="test set-up only: move a price")

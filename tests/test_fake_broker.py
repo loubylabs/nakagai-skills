@@ -111,6 +111,50 @@ class BrokerCase(unittest.TestCase):
         self.assertEqual([o["id"] for o in again.orders()], [first["id"], second["id"]])
         self.assertEqual([o["id"] for o in again.orders("open")], [second["id"]])
 
+    def test_a_stop_at_or_above_the_price_is_rejected(self):
+        self.buy()
+        stop = self.broker.place("NVDA", "sell", "stop", 3, stop_price=100.0, time_in_force="gtc")
+        self.assertEqual(stop["status"], "rejected")
+
+    def test_a_price_move_triggers_a_resting_stop(self):
+        self.buy()
+        stop = self.broker.place("NVDA", "sell", "stop", 3, stop_price=94.0, time_in_force="gtc")
+        self.broker.set_quote("NVDA", 95.0)
+        self.assertEqual(self.broker.orders("open")[0]["id"], stop["id"])
+        self.broker.set_quote("NVDA", 93.0)
+        filled = self.broker.orders("filled")[-1]
+        self.assertEqual((filled["id"], filled["fill_price"]), (stop["id"], 93.0))
+        self.assertEqual(self.broker.positions(), [])
+        self.assertEqual(self.broker.account()["cash"], 979.0)
+
+    def test_a_price_move_fills_a_resting_limit_buy(self):
+        order = self.buy(limit=99.0)
+        self.broker.set_quote("NVDA", 98.5)
+        self.assertEqual(self.broker.orders("filled")[0]["id"], order["id"])
+        self.assertEqual(self.broker.positions()[0]["quantity"], 3)
+
+    def test_sell_fill_none_leaves_a_market_sell_open_and_reserving(self):
+        self.buy()
+        self.broker.fault("sell_fill", "none")
+        sale = self.broker.place("NVDA", "sell", "market", 3)
+        self.assertEqual(sale["status"], "open")
+        stop = self.broker.place("NVDA", "sell", "stop", 3, stop_price=94.0, time_in_force="gtc")
+        self.assertEqual(stop["status"], "rejected")
+        self.broker.cancel(sale["id"])
+        again = self.broker.place("NVDA", "sell", "stop", 3, stop_price=94.0, time_in_force="gtc")
+        self.assertEqual(again["status"], "open")
+
+    def test_lose_answer_keeps_the_order_and_raises_once(self):
+        self.broker.fault("lose_answer", True)
+        with self.assertRaises(BrokerError):
+            self.buy()
+        orders = self.broker.orders()
+        self.assertEqual([o["status"] for o in orders], ["filled"])
+        self.assertEqual(self.buy(symbol="KO", limit=50.0, quantity=1)["status"], "filled")
+
+    def test_every_order_has_a_time(self):
+        self.assertRegex(self.buy()["created_at"], r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}")
+
     def test_cancel_of_a_finished_order_raises(self):
         order = self.buy()
         with self.assertRaises(BrokerError):

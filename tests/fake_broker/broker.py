@@ -7,9 +7,15 @@ Faults let a dry run meet the cases a real broker produces:
 - `reads_fail` (bool): every read raises.
 - `no_stop` (bool): a stop order is rejected.
 - `fill` ("full", "none", "partial"): how a marketable limit buy fills.
+- `sell_fill` ("full", "none"): whether a market sell fills.
+- `lose_answer` (bool): the next order is accepted, but its answer is lost. One time.
+
+`set_quote` moves a price. A resting stop at or above the new price sells there, and a
+resting limit buy at or above it fills.
 """
 
 import json
+from datetime import datetime, timezone
 from pathlib import Path
 
 FILLS = ("full", "none", "partial")
@@ -32,7 +38,8 @@ class Broker:
             "quotes": {symbol.upper(): float(price) for symbol, price in quotes.items()},
             "positions": {},
             "orders": [],
-            "faults": {"reads_fail": False, "no_stop": False, "fill": "full"},
+            "faults": {"reads_fail": False, "no_stop": False, "fill": "full",
+                       "sell_fill": "full", "lose_answer": False},
             "next_id": 1,
         })
         return broker
@@ -100,6 +107,7 @@ class Broker:
             "order_type": order_type, "quantity": quantity, "limit_price": limit_price,
             "stop_price": stop_price, "time_in_force": time_in_force,
             "status": "open", "filled_quantity": 0, "fill_price": None, "reason": None,
+            "created_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         }
         state["next_id"] += 1
         state["orders"].append(order)
@@ -114,8 +122,12 @@ class Broker:
             _reject(order, f"{reserved} shares of {symbol} are reserved by an open sell order")
         elif order_type == "stop" and state["faults"]["no_stop"]:
             _reject(order, "stop orders are not accepted")
+        elif order_type == "stop" and side == "sell" and stop_price >= price:
+            _reject(order, "the stop is at or above the current price")
         elif side == "buy" and quantity * (limit_price or price) > state["cash"]:
             _reject(order, "not enough cash")
+        elif order_type == "market" and side == "sell" and state["faults"]["sell_fill"] == "none":
+            pass
         elif order_type == "market":
             _fill(state, order, quantity, price)
         elif order_type == "limit" and side == "buy" and limit_price >= price:
@@ -126,7 +138,11 @@ class Broker:
                 _fill(state, order, max(1, quantity // 2), price)
         elif order_type == "limit" and side == "sell" and limit_price <= price:
             _fill(state, order, quantity, price)
+        lost = state["faults"]["lose_answer"]
+        state["faults"]["lose_answer"] = False
         self._save(state)
+        if lost:
+            raise BrokerError("no answer from the broker")
         return order
 
     def cancel(self, order_id: str) -> dict:
@@ -145,19 +161,31 @@ class Broker:
         if name == "fill":
             if value not in FILLS:
                 raise BrokerError(f"fill must be one of {', '.join(FILLS)}")
-        elif name in ("reads_fail", "no_stop"):
+        elif name == "sell_fill":
+            if value not in ("full", "none"):
+                raise BrokerError("sell_fill must be full or none")
+        elif name in ("reads_fail", "no_stop", "lose_answer"):
             value = value in (True, "true", "on", "1")
         else:
-            raise BrokerError("fault must be reads_fail, no_stop or fill")
+            raise BrokerError("fault must be reads_fail, no_stop, lose_answer, fill or sell_fill")
         state["faults"][name] = value
         self._save(state)
         return state["faults"]
 
     def set_quote(self, symbol: str, price: float) -> dict:
         state = self._load()
-        state["quotes"][symbol.upper()] = float(price)
+        symbol, price = symbol.upper(), float(price)
+        state["quotes"][symbol] = price
+        for order in state["orders"]:
+            if order["symbol"] != symbol or order["status"] not in OPEN:
+                continue
+            left = order["quantity"] - order["filled_quantity"]
+            if order["order_type"] == "stop" and order["side"] == "sell" and price <= order["stop_price"]:
+                _fill(state, order, left, price)
+            elif order["order_type"] == "limit" and order["side"] == "buy" and order["limit_price"] >= price:
+                _fill(state, order, left, price)
         self._save(state)
-        return {"symbol": symbol.upper(), "price": float(price)}
+        return {"symbol": symbol, "price": price}
 
 
 def _price(state: dict, symbol: str) -> float:
@@ -174,9 +202,10 @@ def _reject(order: dict, reason: str) -> None:
 
 def _fill(state: dict, order: dict, shares: int, price: float) -> None:
     symbol = order["symbol"]
-    order["filled_quantity"] = shares
+    order["filled_quantity"] += shares
     order["fill_price"] = price
-    order["status"] = "filled" if shares == order["quantity"] else "partially_filled"
+    order["status"] = ("filled" if order["filled_quantity"] == order["quantity"]
+                       else "partially_filled")
     held = state["positions"].get(symbol, {"quantity": 0, "average_price": 0.0})
     if order["side"] == "buy":
         total = held["quantity"] + shares
