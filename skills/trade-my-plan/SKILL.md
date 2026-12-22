@@ -46,8 +46,9 @@ one with a suggestion. Read the notice in the template to the user before they a
 After that, never change the plan without the user's yes. If a field is missing or you
 cannot read it, ask. Do not send an order until it is settled.
 
-**The mode must be exactly `ask`.** If `mode` holds any other value, send nothing, and
-tell the user that `ask` is the only mode this skill has.
+**The mode must be exactly `ask`.** If `mode` holds any other value, send no buy, and
+tell the user that `ask` is the only mode this skill has. Still do steps 1 and 2, because
+they guard what is already open. Then stop.
 
 **Rules.** A rule in the plan is a strategy by its label. A signal names its strategy by
 an id in `strategy`, not by the label. `get_mandate` carries the user's signal sources as
@@ -68,8 +69,10 @@ shares filled:
 1. Read the broker's open orders once more, to be sure that no stop is resting.
 2. Tell the user at once, in plain words, first in your message: the position, the share
    count, and that it has no stop.
-3. Ask "Sell it now?" A yes sells it as step 2 says.
-4. With no answer, say the warning again in the report, and end the run. Send no other
+3. Ask "Sell it now?" A yes sells it with a day market sell, read back, as step 2 says.
+   There is no stop to cancel.
+4. With no answer in two minutes, write `status: open, no stop` in the journal entry, say
+   the warning again in the report, and end the run. Send no other
    order in this run.
 
 ## The run
@@ -84,7 +87,11 @@ If the phase is not `rth` (regular hours), say so, do the rest of step 1 and ste
 reads only, send nothing, and stop.
 
 Read from the broker: cash, open positions, open orders, and today's orders. If a broker
-read fails, say so and stop. Do not go on with part of the picture.
+read fails, say so, write one "no order" line in the journal with the reason, and stop.
+Do not go on with part of the picture.
+
+For the time now, use `clock.now` from `get_mandate`. For the time of an order, use the
+broker's own time on that order.
 
 Read `trade-journal.md` (see `references/journal.md`). Then settle these, before
 anything else:
@@ -98,8 +105,9 @@ anything else:
 - **A journal position whose stop order has filled.** The stop closed it. Write the exit
   from the stop order's fill. Tell the user. You know a position is closed from its
   journalled stop order's status, never from the share count alone.
-- **An order at the broker that matches no journal line.** It is not yours. Never adopt
-  it, never cancel it. Tell the user it is there.
+- **An open order or a position at the broker that matches no journal line.** It is not
+  yours. Never adopt it, never cancel it. Tell the user it is there. Old orders that are
+  already filled or cancelled need no mention.
 
 ### Step 2: tend what is open
 
@@ -149,14 +157,16 @@ Keep a signal only when all of these are true:
 - its `direction` is `LONG`;
 - its `symbol` is one of the plan's stocks;
 - the broker shows no position and no open order in that stock, the plan's or not;
-- the journal has no entry for that stock today, of any status.
+- the journal has no order entry for that stock today, of any status: sent, filled, not
+  filled, cancelled or refused. A skip line is not an order entry.
 
 **One item for each stock.** If more than one kept signal is on the same stock, take the
 one with the earliest `bar_ts`, and use its `stop` and `target`. If two have the same
 `bar_ts`, take the one whose rule is listed first in the plan. Drop the others.
 
 If there are more stocks than the limits allow, take them in the order they fired,
-earliest `bar_ts` first. In `ask` mode, show them all in that order and let the user
+earliest `bar_ts` first. Stocks with the same `bar_ts` go in the order of the plan's
+`stocks` list. In `ask` mode, show them all in that order and let the user
 choose. Never rank them by which looks better.
 
 No match: say so in one line, and say how many signals you read. Go to step 10.
@@ -173,7 +183,9 @@ The checks are facts for the user. They do not veto. The plan decides, with one 
 - **Earnings.** If `get_earnings_moves` gives a `next_report` that falls inside the plan's
   number of sessions, there is no order for that stock. If the read failed, there is no
   order for that stock. Say which. If the read worked and `next_report` is null, say that
-  the date is not known, and go on.
+  the date is not known, and go on. "Inside" means on or before the last session of the
+  plan's count, with today as session 1. Weekends and market holidays are not sessions.
+  If you do not know whether a day is a market holiday, count it as a session and say so.
 
 ### Steps 6 to 9 are done for one stock at a time
 
@@ -265,7 +277,8 @@ in the report.
 When the user asks how the plan did:
 
 1. Read `trade-journal.md` and the broker's order history.
-2. Report the number of orders, the number closed, the dollars won or lost on closed
+2. Report the number of buy orders (stops are not counted as orders here), the number
+   that filled, the number closed, the dollars won or lost on closed
    positions, and each open position with its stop.
 3. Name every entry where the journal and the broker do not agree. The broker is right.
 4. Say that this is the user's own record of what happened. It is not a forecast, and you

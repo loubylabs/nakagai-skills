@@ -28,19 +28,22 @@ missing and why the skill needs it:
 Write the tool names you found at the top of `trade-journal.md`, under "Broker tools", so
 the next run does not search again. Check them again if a call fails as unknown.
 
-If the user has more than one account at the broker, use only the plan's
-`broker account`. If you cannot tell which account a tool acts on, stop and ask.
+If the broker shows one account, use it, and tell the user its name on the first run. If
+the user has more than one account at the broker, use only the plan's `broker account`.
+If there is more than one and you cannot tell which account a tool acts on, stop and ask.
 
 ## Rules for every broker call
 
 - **Read back.** After every order and every cancel, read the order from the broker and
   report from that read. Never report from your own request.
-- **Which orders are yours.** An order at the broker is yours only when a journal line
-  matches its stock, side, share count and limit. Any other order is the user's. Never
-  adopt it, change it or cancel it.
-- **One order, one send.** Write the `sending` line in the journal first. Before you send,
-  read today's orders. If an order for the same stock and side already exists today, do
-  not send.
+- **Which orders are yours.** A buy at the broker is yours only when a journal entry's
+  `buy` line matches its stock, share count and limit. A stop or a sale is yours when its
+  order id is in a journal entry, or when it matches an open entry's stock, share count
+  and stop price. Any other order is the user's. Never adopt it, change it or cancel it.
+- **One buy for each stock in a day.** Write the `sending` line in the journal first.
+  Before you send a buy, read today's orders. If a buy of yours for the same stock exists
+  today, in any status, do not send. This rule is for buys only. It never blocks a stop
+  or a sale that the skill tells you to place.
 - **Cancel, then read.** A cancel does not tell you the final fill. After every cancel,
   read the order again and take the filled count from that read.
 - **After an unclear answer or a timeout,** read the broker's orders before anything
