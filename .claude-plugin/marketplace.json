@@ -6,7 +6,7 @@
     {
       "name": "nakagai",
       "source": "./",
-      "description": "Skills that teach your agent to use Nakag.ai. Facts only, no advice."
+      "description": "Skills that teach your agent to use Nakag.ai. Facts, not advice."
     }
   ]
 }
