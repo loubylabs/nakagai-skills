@@ -24,9 +24,14 @@ def parser() -> argparse.ArgumentParser:
     init = commands.add_parser("init", help="start a new account")
     init.add_argument("--cash", type=float, required=True)
     init.add_argument("--quote", action="append", default=[], metavar="SYMBOL=PRICE")
+    init.add_argument("--account-number", default="PA0000001")
+    init.add_argument("--real", action="store_true",
+                      help="the account read says it is not a practice account")
 
-    commands.add_parser("account", help="read cash and buying power")
-    quote = commands.add_parser("quote", help="read the current price of one stock")
+    commands.add_parser(
+        "account", help="read the account number, the practice flag, cash and buying power")
+    commands.add_parser("clock", help="read the market clock")
+    quote = commands.add_parser("quote", help="read the bid, the ask and the last price")
     quote.add_argument("symbol")
     commands.add_parser("positions", help="read open positions")
     orders = commands.add_parser("orders", help="read orders; --status open for open ones")
@@ -46,9 +51,15 @@ def parser() -> argparse.ArgumentParser:
     cancel.add_argument("order_id")
 
     fault = commands.add_parser(
-        "fault", help="test set-up only: reads_fail, no_stop, lose_answer, fill, sell_fill")
+        "fault", help="test set-up only: make the broker fail; tests/fake_broker/README.md lists them")
     fault.add_argument("name")
     fault.add_argument("value")
+    user_trade = commands.add_parser("user-trade", help="test set-up only: the owner trades by hand")
+    user_trade.add_argument("side", choices=("buy", "sell"))
+    user_trade.add_argument("symbol")
+    user_trade.add_argument("quantity", type=int)
+    set_clock = commands.add_parser("set-clock", help="test set-up only: fix the time")
+    set_clock.add_argument("now")
     set_quote = commands.add_parser("set-quote", help="test set-up only: move a price")
     set_quote.add_argument("symbol")
     set_quote.add_argument("price", type=float)
@@ -59,11 +70,18 @@ def run(args: argparse.Namespace):
     path = Path(args.state)
     if args.command == "init":
         quotes = dict(pair.split("=", 1) for pair in args.quote)
-        Broker.init(path, cash=args.cash, quotes={k: float(v) for k, v in quotes.items()})
+        Broker.init(path, cash=args.cash, quotes={k: float(v) for k, v in quotes.items()},
+                    account_number=args.account_number, practice=not args.real)
         return {"ok": True}
     broker = Broker(path)
     if args.command == "account":
         return broker.account()
+    if args.command == "clock":
+        return broker.clock()
+    if args.command == "user-trade":
+        return broker.user_trade(args.symbol, args.side, args.quantity)
+    if args.command == "set-clock":
+        return broker.set_clock(args.now)
     if args.command == "quote":
         return broker.quote(args.symbol)
     if args.command == "positions":

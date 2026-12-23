@@ -107,13 +107,28 @@ Then connect the Nakag.ai MCP server at `https://api.nakag.ai/mcp/`. The
 
 `trade-my-plan` is the one skill that sends orders. It works like this:
 
-1. You write a plan once: your rules, your stocks, the dollars for each order, your limits.
-2. Your agent reads Nakag.ai for the signals that fired today from your rules, and checks
+1. You choose your agent on your
+   [Trading page](https://app.nakag.ai/agent/trading?utm_source=skills&utm_campaign=pack)
+   and set its plan once: your broker account, your rules, your stocks, the dollars for each
+   order, your limits. Each agent has its own plan.
+2. Your agent reads the plan and the signals that fired today from your rules, and checks
    each one.
-3. It tells you the order in one sentence and asks "Send it?"
-4. On your yes, it sends the order through **your own broker connection**, then places a
-   stop order at the broker.
-5. It writes every order in a journal on your computer.
+3. It sends the order through **your own broker connection**, then places a stop order at
+   the broker. The plan's mode says how:
+   - `ask`: it tells you the order in one sentence, asks "Send it?", and waits for your yes.
+   - `auto`: it sends an order inside your plan with no question, and tells you after. Auto
+     is open for practice accounts only for now, and your agent buys only when your broker
+     itself shows that the account is a practice account.
+4. It writes every order in a journal on your computer, and reports each order, sale and
+   skipped stock to your Trading page with what it checked.
+
+Switching the plan off stops new buys. Open positions still get their stops and exits: with no
+question if they were opened in `auto`, after your yes if they were opened in `ask`. To close
+everything now, do it at your broker.
+
+Your agent sends each order. Nakag.ai sends no order and holds no broker login. It gives
+your agent the plan and the signals, and it keeps the record. The limits are instructions
+to your agent, not a lock at your broker.
 
 What you need: a broker that offers an MCP connection for agents, connected by you to your
 agent, and an agent that keeps files between runs (Claude Code, Codex, or a desktop agent
@@ -126,8 +141,8 @@ Nothing in it says a trade will make money, and you can lose the money in your p
 
 - They give no advice and no forecasts. They report stored facts.
 - Seven of them place no orders. `trade-my-plan` sends orders only through your own
-  broker connection, and only from the plan you wrote. Nakag.ai sends no order and holds
-  no broker login.
+  broker connection, and only inside the plan you set on Nakag.ai. Nakag.ai sends no order
+  and holds no broker login.
 - They promise no result. A past record is a count of what happened, shown beside its
   baseline. It is not a chance of what happens next.
 
@@ -138,6 +153,9 @@ The rules every skill follows are in [`house-rules.md`](house-rules.md).
 The skills send nothing by themselves. Your agent calls the Nakag.ai MCP server at
 `https://api.nakag.ai/mcp/` with your account's sign-in. It sends the tickers and the
 screens you ask about, and it reads and edits your Nakag.ai watchlist when you ask.
+`trade-my-plan` also sends a report of each order, fill, sale and skipped stock, with the
+broker's order id and what your agent checked. Only you see those reports, on your Trading
+page.
 See the [privacy policy](https://www.nakag.ai/legal/privacy).
 
 ## Safety

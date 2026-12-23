@@ -9,8 +9,15 @@ Faults let a dry run meet the cases a real broker produces:
 - `fill` ("full", "none", "partial"): how a marketable limit buy fills.
 - `sell_fill` ("full", "none"): whether a market sell fills.
 - `lose_answer` (bool): the next order is accepted, but its answer is lost. One time.
+- `late_order` (reads): the next order's answer is lost, and the order reaches the book only
+  after that many reads of the orders. One time.
+- `slow_cancel` (reads): a cancelled order stays `pending_cancel` for that many reads of the
+  orders before it settles.
+- `cancel_fill` (shares): how many more shares fill before a slow cancel settles.
+- `market_closed` (bool): what the market clock says.
 
-`set_quote` moves a price. A resting stop at or above the new price sells there, and a
+`user_trade` is the account's owner, who trades by hand and is not held back by a resting
+stop. `set_clock` fixes the time. `set_quote` moves a price. A resting stop at or above the new price sells there, and a
 resting limit buy at or above it fills.
 """
 
@@ -19,7 +26,9 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 FILLS = ("full", "none", "partial")
-OPEN = ("open", "partially_filled")
+OPEN = ("open", "partially_filled", "pending_cancel")
+FLAGS = ("reads_fail", "no_stop", "lose_answer", "market_closed")
+COUNTS = ("late_order", "slow_cancel", "cancel_fill")
 
 
 class BrokerError(Exception):
@@ -31,15 +40,20 @@ class Broker:
         self.path = Path(path)
 
     @classmethod
-    def init(cls, path: Path, *, cash: float, quotes: dict[str, float]) -> "Broker":
+    def init(cls, path: Path, *, cash: float, quotes: dict[str, float],
+             account_number: str = "PA0000001", practice: bool = True) -> "Broker":
         broker = cls(path)
         broker._save({
+            "account_number": account_number,
+            "practice": practice,
             "cash": float(cash),
             "quotes": {symbol.upper(): float(price) for symbol, price in quotes.items()},
             "positions": {},
             "orders": [],
-            "faults": {"reads_fail": False, "no_stop": False, "fill": "full",
-                       "sell_fill": "full", "lose_answer": False},
+            "late": [],
+            "clock": None,
+            "faults": {"fill": "full", "sell_fill": "full",
+                       **dict.fromkeys(FLAGS, False), **dict.fromkeys(COUNTS, 0)},
             "next_id": 1,
         })
         return broker
@@ -65,11 +79,18 @@ class Broker:
 
     def account(self) -> dict:
         state = self._read()
-        return {"cash": state["cash"], "buying_power": state["cash"]}
+        return {"account_number": state["account_number"], "practice": state["practice"],
+                "cash": state["cash"], "buying_power": state["cash"]}
 
     def quote(self, symbol: str) -> dict:
         state = self._read()
-        return {"symbol": symbol.upper(), "price": _price(state, symbol)}
+        price = _price(state, symbol)
+        return {"symbol": symbol.upper(), "bid": round(price - 0.01, 2), "ask": price,
+                "last": price}
+
+    def clock(self) -> dict:
+        state = self._read()
+        return {"now": _now(state), "market_open": not state["faults"]["market_closed"]}
 
     def positions(self) -> list[dict]:
         state = self._read()
@@ -77,9 +98,32 @@ class Broker:
 
     def orders(self, status: str = "") -> list[dict]:
         state = self._read()
+        self._tick(state)
         if status == "open":
             return [o for o in state["orders"] if o["status"] in OPEN]
         return [o for o in state["orders"] if not status or o["status"] == status]
+
+    def _tick(self, state: dict) -> None:
+        """One read of the orders passes: late orders land and slow cancels settle."""
+        for waiting in list(state["late"]):
+            waiting["reads"] -= 1
+            if waiting["reads"] <= 0:
+                state["late"].remove(waiting)
+                state["orders"].append(waiting["order"])
+                self._execute(state, waiting["order"])
+        for order in state["orders"]:
+            if order["status"] != "pending_cancel":
+                continue
+            order["cancel_reads"] -= 1
+            if order["cancel_reads"] <= 0:
+                del order["cancel_reads"]
+                more = min(state["faults"]["cancel_fill"],
+                           order["quantity"] - order["filled_quantity"])
+                if more:
+                    _fill(state, order, more, _price(state, order["symbol"]))
+                if order["status"] != "filled":
+                    order["status"] = "cancelled"
+        self._save(state)
 
     # -- writes ------------------------------------------------------------
 
@@ -88,7 +132,7 @@ class Broker:
               time_in_force: str = "day") -> dict:
         state = self._load()
         symbol = symbol.upper()
-        price = _price(state, symbol)
+        _price(state, symbol)
         if side not in ("buy", "sell"):
             raise BrokerError("side must be buy or sell")
         if order_type not in ("limit", "market", "stop"):
@@ -107,11 +151,25 @@ class Broker:
             "order_type": order_type, "quantity": quantity, "limit_price": limit_price,
             "stop_price": stop_price, "time_in_force": time_in_force,
             "status": "open", "filled_quantity": 0, "fill_price": None, "reason": None,
-            "created_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+            "created_at": _now(state),
         }
         state["next_id"] += 1
-        state["orders"].append(order)
+        late, lost = state["faults"]["late_order"], state["faults"]["lose_answer"]
+        state["faults"]["late_order"], state["faults"]["lose_answer"] = 0, False
+        if late:
+            state["late"].append({"reads": late, "order": order})
+        else:
+            state["orders"].append(order)
+            self._execute(state, order)
+        self._save(state)
+        if late or lost:
+            raise BrokerError("no answer from the broker")
+        return order
 
+    def _execute(self, state: dict, order: dict) -> None:
+        symbol, side, order_type = order["symbol"], order["side"], order["order_type"]
+        quantity, limit_price = order["quantity"], order["limit_price"]
+        stop_price, price = order["stop_price"], _price(state, symbol)
         held = state["positions"].get(symbol, {"quantity": 0})["quantity"]
         reserved = sum(o["quantity"] - o["filled_quantity"] for o in state["orders"]
                        if o is not order and o["symbol"] == symbol
@@ -138,12 +196,31 @@ class Broker:
                 _fill(state, order, max(1, quantity // 2), price)
         elif order_type == "limit" and side == "sell" and limit_price <= price:
             _fill(state, order, quantity, price)
-        lost = state["faults"]["lose_answer"]
-        state["faults"]["lose_answer"] = False
+
+    def user_trade(self, symbol: str, side: str, quantity: int) -> dict:
+        """The owner buys or sells by hand, at the quote."""
+        state = self._load()
+        symbol = symbol.upper()
+        price = _price(state, symbol)
+        if side == "sell" and quantity > state["positions"].get(symbol, {"quantity": 0})["quantity"]:
+            raise BrokerError(f"fewer than {quantity} shares of {symbol} are held")
+        order = {
+            "id": f"ord-{state['next_id']}", "symbol": symbol, "side": side,
+            "order_type": "market", "quantity": quantity, "limit_price": None,
+            "stop_price": None, "time_in_force": "day", "status": "open", "filled_quantity": 0,
+            "fill_price": None, "reason": None, "created_at": _now(state),
+        }
+        state["next_id"] += 1
+        state["orders"].append(order)
+        _fill(state, order, quantity, price)
         self._save(state)
-        if lost:
-            raise BrokerError("no answer from the broker")
         return order
+
+    def set_clock(self, now: str) -> dict:
+        state = self._load()
+        state["clock"] = now
+        self._save(state)
+        return {"now": now}
 
     def cancel(self, order_id: str) -> dict:
         state = self._load()
@@ -151,7 +228,11 @@ class Broker:
             if order["id"] == order_id:
                 if order["status"] not in OPEN:
                     raise BrokerError(f"{order_id} is {order['status']}; it cannot be cancelled")
-                order["status"] = "cancelled"
+                reads = state["faults"]["slow_cancel"]
+                if not reads:
+                    order["status"] = "cancelled"
+                elif order["status"] != "pending_cancel":
+                    order["status"], order["cancel_reads"] = "pending_cancel", reads
                 self._save(state)
                 return order
         raise BrokerError(f"no order {order_id}")
@@ -164,10 +245,14 @@ class Broker:
         elif name == "sell_fill":
             if value not in ("full", "none"):
                 raise BrokerError("sell_fill must be full or none")
-        elif name in ("reads_fail", "no_stop", "lose_answer"):
+        elif name in FLAGS:
             value = value in (True, "true", "on", "1")
+        elif name in COUNTS:
+            if not str(value).isdigit():
+                raise BrokerError(f"{name} must be a whole number, 0 or more")
+            value = int(value)
         else:
-            raise BrokerError("fault must be reads_fail, no_stop, lose_answer, fill or sell_fill")
+            raise BrokerError("fault must be " + ", ".join((*FLAGS, *COUNTS, "fill", "sell_fill")))
         state["faults"][name] = value
         self._save(state)
         return state["faults"]
@@ -186,6 +271,10 @@ class Broker:
                 _fill(state, order, left, price)
         self._save(state)
         return {"symbol": symbol, "price": price}
+
+
+def _now(state: dict) -> str:
+    return state["clock"] or datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
 def _price(state: dict, symbol: str) -> float:

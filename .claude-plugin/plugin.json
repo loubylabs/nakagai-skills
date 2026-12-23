@@ -1,8 +1,8 @@
 {
   "name": "nakagai",
   "displayName": "Nakag.ai",
-  "version": "0.3.0",
-  "description": "Skills that teach your agent to use Nakag.ai: free technical stock signals, Congress and insider filings, news, full-market screens, a test of your own idea on past prices, and a way to trade your own written plan through your own broker. Facts, not advice.",
+  "version": "0.4.0",
+  "description": "Skills that teach your agent to use Nakag.ai: free technical stock signals, Congress and insider filings, news, full-market screens, a test of your own idea on past prices, and a way for your agent to trade the plan you set through your own broker. Facts, not advice.",
   "author": { "name": "Louby Labs", "url": "https://www.nakag.ai" },
   "homepage": "https://www.nakag.ai/tutorials?utm_source=skills&utm_campaign=pack",
   "repository": "https://github.com/loubylabs/nakagai-skills",

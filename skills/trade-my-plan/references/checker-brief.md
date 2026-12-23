@@ -32,7 +32,8 @@ signal: <strategy label>, LONG, bar <bar_ts>, stop <stop or null>, target <targe
 past record: <wins> of <calls> calls beat SPY over 10 sessions, from <first_day> to
   <last_day>; baseline <baseline.wins> of <baseline.days> days; hindsight
   (or: no record for this rule on this stock)
-live records: <live_symbol and live_play counts, each with "no baseline">, or none
+live records: <live_symbol and live_play counts>, scored after the call was made; there is no
+  baseline for these counts (or: none)
 next earnings: <date>, or not known, or could not read
 earnings inside <N> sessions: yes | no | not known | could not read
 news: <matched> stories in the last 7 days; newest: "<headline>" (<publishedAt>)
