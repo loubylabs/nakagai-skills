@@ -1,6 +1,6 @@
 ---
 name: trade-my-plan
-description: Work the trading plan the user set on Nakag.ai - find today's signals from the rules they chose, check each one, size the order inside their limits, and send it through their own broker connection with a stop, with a question first (ask mode) or without one (auto mode), then keep a journal and report each step to their Trading page. Use when the user or a schedule says "trade my plan", "run my trading plan", "place a trade", "buy when my signal fires", "set up a trading plan", or "review my trades".
+description: Work the trading plan the user set on Nakag.ai - find today's signals from the rules they chose, check each one, size the order inside their limits, and send it through their own broker connection with a stop, with a question first (ask mode) or without one (auto mode), then keep a journal and report each step to their Trading page. Use when the user or a schedule says "trade my plan", "run my trading plan", "place a trade", "buy when my signal fires", or "set up a trading plan".
 ---
 
 # Trade my plan
@@ -463,18 +463,6 @@ On a schedule, send every question and the report to the user in a private messa
 shared channel. If no yes to "Send it?" arrives in two minutes, send nothing, write the skip,
 and say so in the report. In `auto` mode there is no question about a buy, and a position
 opened in `auto` has no question about its sale.
-
-## Review my trades
-
-When the user asks how the plan did:
-
-1. Read `trade-journal.md` and the broker's order history.
-2. Report the number of buy orders (stops are not counted as orders here), the number
-   that filled, the number closed, the dollars won or lost on closed
-   positions, and each open position with its stop.
-3. Name every entry where the journal and the broker do not agree. The broker is right.
-4. Say that this is the user's own record of what happened. It is not a forecast, and you
-   make no comparison with an index.
 
 ## When something goes wrong
 
