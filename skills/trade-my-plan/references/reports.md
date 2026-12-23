@@ -19,12 +19,12 @@ report_trade(kind, run_id, idempotency_key, symbol, details, reason)
 | shares of that buy filled | `fill`, right after the `order` report | `<buy order id>:fill` |
 | a stop, a sale, or the user's own sale at the broker sold plan shares, and that order is final | `exit`, one for each order that sold shares | `<that sell order id>:exit` |
 | a matched stock was not bought | `skip` | `<run_id>:<SYMBOL>:skip` |
-| the user has to act or know: a position with no stop (also one you sold for that reason), a stop that was gone and that you placed again, a "Sell it?" with no yes, an account that does not match, a broker read that failed, a share count that differs, a position the user closed at the broker, an order you could not find, a cancel that did not settle, a stop that filled with no plan shares behind it, an outage of Nakag.ai | `alert`, only in step 10, one for each event: a sale that was not found and left shares with no stop is one event | `<run_id>:<SYMBOL>:alert:<n>`, or `<run_id>:account:alert:<n>` when it is about no one stock. `<n>` counts the alerts of this run: 1, 2, 3 |
+| the user has to act or know: a position with no stop (also one you sold for that reason), a stop that was gone and that you placed again, a "Sell it?" with no yes, an account that does not match, a broker read that failed, a share count that differs, a position the user closed at the broker, an order you could not find, a cancel that did not settle, a stop that filled with no plan shares behind it, a filled count you could not read, a missing journal, an outage of Nakag.ai | `alert`, only in step 10, one for each event: a sale that was not found and left shares with no stop is one event | `<run_id>:<SYMBOL>:alert:<n>`, or `<run_id>:account:alert:<n>` when it is about no one stock. `<n>` counts the alerts of this run: 1, 2, 3 |
 | the end of every run that held the lock | `run`, one, always last | `<run_id>:run` |
 
 A buy the broker refused has no `order` report. It is a `skip`. A buy that ended with no
-fill has an `order` report and a `skip`. A buy whose stop was refused has these in step 9, after
-the sale is done: `order`, `fill` with no `stop` and no `stop_order_id`, `exit`. Its `alert`
+fill has an `order` report and a `skip`. A buy whose stop was refused or not
+found has these in step 9, after the sale is done: `order`, `fill` with no `stop` and no `stop_order_id`, `exit`. Its `alert`
 comes in step 10. A buy that is not final, or not found, has no report yet: the run that settles
 it sends its `order` and `fill` at the end of step 2, with the entry's own `run_id`, and no `skip`.
 
@@ -59,7 +59,7 @@ exit whose price is `not known` has no `exit` report: send an `alert`.
 | `limit` | a limit in step 3 was reached, or the share count was zero |
 | `no_stop_level` | the signal's `stop` is null |
 | `price` | the limit was at or below the stop, or at or above the rule's target |
-| `market_closed` | regular hours ended before the order |
+| `market_closed` | regular hours ended before the order, or 20 minutes or less of them were left |
 | `open_position` | the broker shows a position or an open order in the stock |
 | `other` | everything else: no yes, a refused order, a buy with no fill, the plan changed in the run, an earlier position with no stop |
 

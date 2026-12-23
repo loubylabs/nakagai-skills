@@ -15,10 +15,16 @@ Faults let a dry run meet the cases a real broker produces:
   orders before it settles.
 - `cancel_fill` (shares): how many more shares fill before a slow cancel settles.
 - `market_closed` (bool): what the market clock says.
+- `late_stop` (reads): like `late_order`, for the next stop order only. It rests when it lands,
+  also when no shares are left behind it, as at a margin account.
+- `reads_fail_after_order` (bool): after the next order, its answer is lost and every read fails.
+
+`attached_stops` in the account means that a limit buy can carry its stop. The stop rests once
+the buy has filled in full, and never for a part of it.
 
 `user_trade` is the account's owner, who trades by hand and is not held back by a resting
-stop. `set_clock` fixes the time. `set_quote` moves a price. A resting stop at or above the new price sells there, and a
-resting limit buy at or above it fills.
+stop. `set_clock` fixes the time. `set_quote` moves a price. A resting stop at or above the
+new price sells there, and a resting limit buy at or above it fills.
 """
 
 import json
@@ -27,8 +33,8 @@ from pathlib import Path
 
 FILLS = ("full", "none", "partial")
 OPEN = ("open", "partially_filled", "pending_cancel")
-FLAGS = ("reads_fail", "no_stop", "lose_answer", "market_closed")
-COUNTS = ("late_order", "slow_cancel", "cancel_fill")
+FLAGS = ("reads_fail", "no_stop", "lose_answer", "market_closed", "reads_fail_after_order")
+COUNTS = ("late_order", "late_stop", "slow_cancel", "cancel_fill")
 
 
 class BrokerError(Exception):
@@ -41,11 +47,13 @@ class Broker:
 
     @classmethod
     def init(cls, path: Path, *, cash: float, quotes: dict[str, float],
-             account_number: str = "PA0000001", practice: bool = True) -> "Broker":
+             account_number: str = "PA0000001", practice: bool = True,
+             attached_stops: bool = False) -> "Broker":
         broker = cls(path)
         broker._save({
             "account_number": account_number,
             "practice": practice,
+            "attached_stops": attached_stops,
             "cash": float(cash),
             "quotes": {symbol.upper(): float(price) for symbol, price in quotes.items()},
             "positions": {},
@@ -80,6 +88,7 @@ class Broker:
     def account(self) -> dict:
         state = self._read()
         return {"account_number": state["account_number"], "practice": state["practice"],
+                "attached_stops": state["attached_stops"],
                 "cash": state["cash"], "buying_power": state["cash"]}
 
     def quote(self, symbol: str) -> dict:
@@ -90,7 +99,9 @@ class Broker:
 
     def clock(self) -> dict:
         state = self._read()
-        return {"now": _now(state), "market_open": not state["faults"]["market_closed"]}
+        day = datetime.fromisoformat(_now(state)).date().isoformat()
+        return {"now": _now(state), "market_open": not state["faults"]["market_closed"],
+                "closes_at": f"{day}T21:00:00+00:00"}
 
     def positions(self) -> list[dict]:
         state = self._read()
@@ -103,6 +114,12 @@ class Broker:
             return [o for o in state["orders"] if o["status"] in OPEN]
         return [o for o in state["orders"] if not status or o["status"] == status]
 
+    def order(self, order_id: str) -> dict:
+        for order in self.orders():
+            if order["id"] == order_id:
+                return order
+        return {"id": order_id, "status": "no such order"}
+
     def _tick(self, state: dict) -> None:
         """One read of the orders passes: late orders land and slow cancels settle."""
         for waiting in list(state["late"]):
@@ -110,7 +127,8 @@ class Broker:
             if waiting["reads"] <= 0:
                 state["late"].remove(waiting)
                 state["orders"].append(waiting["order"])
-                self._execute(state, waiting["order"])
+                if waiting["order"]["order_type"] != "stop":
+                    self._execute(state, waiting["order"])
         for order in state["orders"]:
             if order["status"] != "pending_cancel":
                 continue
@@ -129,7 +147,7 @@ class Broker:
 
     def place(self, symbol: str, side: str, order_type: str, quantity: int,
               limit_price: float | None = None, stop_price: float | None = None,
-              time_in_force: str = "day") -> dict:
+              time_in_force: str = "day", attached_stop: float | None = None) -> dict:
         state = self._load()
         symbol = symbol.upper()
         _price(state, symbol)
@@ -145,6 +163,9 @@ class Broker:
             raise BrokerError("a stop order needs a stop price")
         if time_in_force not in ("day", "gtc"):
             raise BrokerError("time in force must be day or gtc")
+        if attached_stop is not None and not (
+                state["attached_stops"] and side == "buy" and order_type == "limit"):
+            raise BrokerError("this account takes no attached stop on this order")
 
         order = {
             "id": f"ord-{state['next_id']}", "symbol": symbol, "side": side,
@@ -154,13 +175,29 @@ class Broker:
             "created_at": _now(state),
         }
         state["next_id"] += 1
-        late, lost = state["faults"]["late_order"], state["faults"]["lose_answer"]
-        state["faults"]["late_order"], state["faults"]["lose_answer"] = 0, False
+        if attached_stop is not None:
+            order["attached_stop"] = attached_stop
+        faults = state["faults"]
+        late, lost = faults["late_order"], faults["lose_answer"]
+        faults["late_order"], faults["lose_answer"] = 0, False
+        if order_type == "stop" and faults["late_stop"]:
+            late, faults["late_stop"] = faults["late_stop"], 0
+        if faults["reads_fail_after_order"]:
+            faults["reads_fail_after_order"], faults["reads_fail"], lost = False, True, True
         if late:
             state["late"].append({"reads": late, "order": order})
         else:
             state["orders"].append(order)
             self._execute(state, order)
+            if attached_stop is not None and order["status"] == "filled":
+                stop = {**order, "id": f"ord-{state['next_id']}", "side": "sell",
+                        "order_type": "stop", "limit_price": None, "stop_price": attached_stop,
+                        "time_in_force": "gtc", "status": "open", "filled_quantity": 0,
+                        "fill_price": None}
+                del stop["attached_stop"]
+                order["attached_stop_order_id"] = stop["id"]
+                state["next_id"] += 1
+                state["orders"].append(stop)
         self._save(state)
         if late or lost:
             raise BrokerError("no answer from the broker")

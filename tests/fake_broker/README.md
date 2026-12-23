@@ -12,7 +12,7 @@ Every answer is JSON. An error is `{"error": "..."}` with exit code 1.
 
 The account read gives `account_number` and `practice`. `init --account-number` sets the
 number that `plan.account` must equal, and `init --real` makes the account say that it is
-not a practice account.
+not a practice account. `init --attached-stops` lets a limit buy carry its stop.
 
 To rehearse the skill, give a fresh agent the skill folder, this command line as "the
 broker's tools", and prepared answers for the Nakag.ai tools: `get_mandate` with
@@ -30,6 +30,8 @@ Faults, to meet the cases a real broker produces:
 | `fault sell_fill none` | a market sell stays open |
 | `fault lose_answer true` | the next order is accepted, but its answer is an error |
 | `fault late_order 7` | the next order's answer is an error, and the order appears after 7 reads of the orders |
+| `fault late_stop 7` | the same, for the next stop order only; it rests even with no shares behind it |
+| `fault reads_fail_after_order true` | the next order's answer is an error, and every read fails after it |
 | `fault slow_cancel 3` | a cancelled order stays `pending_cancel` for 3 reads of the orders |
 | `fault cancel_fill 2` | 2 more shares fill before a slow cancel settles |
 | `fault market_closed true` | the market clock says closed |

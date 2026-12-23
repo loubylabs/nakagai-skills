@@ -20,17 +20,18 @@ user asks what a key means, explain the key. Never offer a value as a good one.
 | `per_order` | the most dollars in one buy order |
 | `max_open_positions` | the most plan positions open at one time |
 | `max_new_orders_a_day` | the most new buy orders in one day |
-| `day_loss_stop` | dollars. No new buy today after the plan positions closed today lost this much |
+| `day_loss_stop` | dollars. No new buy today after the sales of plan shares today lost this much, partial sales too |
 | `rules` | a list of `{play, label}`: the strategies that may start a buy. `label` is null when the rule left the user's signal sources |
+| `rules_unverified` | `true` when Nakag.ai could not read the signal sources just now. No buys in this run. A null `label` then says nothing about the rule |
 | `stocks` | the only tickers you may buy. A stock that left the "Agent watching" list gives no signal |
-| `sessions` | how many market sessions a position may stay open. The day of the fill is session 1. The first run in the last of these sessions, or after it, sells the position |
+| `sessions` | how many market sessions a position may stay open. The day of the fill is session 1. The first run in the last of these sessions, or after it, sells the position, but not in the last 20 minutes of the day |
 | `target` | `rule`: also sell at the rule's own target. `none`: no target |
 | `end_date` | the last day of the plan. It may be null in `ask`. It is always there in `auto` |
 | `ended` | `true` when the end date has passed. The mode is then `off` |
 | `notice_stale` | `true` when the user has to agree to the current notice on the Trading page. The mode is then `off` |
 
 In `ask` and `auto` every key must be there with a value, with these exceptions: `ended`,
-`notice_stale`, and in `ask` also `end_date`.
+`notice_stale`, `rules_unverified`, a null `label`, and in `ask` also `end_date`.
 
 The stop is not a key. It is always the rule's own stop, the `stop` on the signal.
 

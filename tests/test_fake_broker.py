@@ -42,7 +42,8 @@ class BrokerCase(unittest.TestCase):
     def test_the_clock_says_open_or_closed_and_can_be_fixed(self):
         self.broker.set_clock("2026-12-23T15:36:05+00:00")
         self.assertEqual(self.broker.clock(),
-                         {"now": "2026-12-23T15:36:05+00:00", "market_open": True})
+                         {"now": "2026-12-23T15:36:05+00:00", "market_open": True,
+                          "closes_at": "2026-12-23T21:00:00+00:00"})
         self.broker.fault("market_closed", "true")
         self.assertIs(self.broker.clock()["market_open"], False)
         self.assertEqual(self.buy()["created_at"], "2026-12-23T15:36:05+00:00")
@@ -55,6 +56,41 @@ class BrokerCase(unittest.TestCase):
         self.assertEqual([o["status"] for o in self.broker.orders()], ["filled"])
         self.assertEqual(self.broker.positions()[0]["quantity"], 3)
         self.assertEqual(self.buy(quantity=1)["status"], "filled")
+
+    def test_one_order_is_read_by_its_id(self):
+        order = self.buy()
+        self.assertEqual(self.broker.order(order["id"])["status"], "filled")
+        self.assertEqual(self.broker.order("ord-99")["status"], "no such order")
+
+    def test_a_late_stop_rests_after_the_shares_are_gone(self):
+        self.broker.fault("late_stop", 2)
+        self.assertEqual(self.buy()["status"], "filled")
+        with self.assertRaises(BrokerError):
+            self.broker.place("NVDA", "sell", "stop", 3, stop_price=94.0, time_in_force="gtc")
+        self.broker.place("NVDA", "sell", "market", 3)
+        self.assertEqual(self.broker.orders("open"), [])
+        self.assertEqual([o["order_type"] for o in self.broker.orders("open")], ["stop"])
+
+    def test_reads_can_fail_from_the_next_order_on(self):
+        self.broker.fault("reads_fail_after_order", True)
+        self.assertEqual(self.broker.orders(), [])
+        for call in (self.buy, self.broker.orders, self.broker.positions):
+            with self.assertRaises(BrokerError):
+                call()
+        self.broker.fault("reads_fail", False)
+        self.assertEqual(self.broker.orders()[0]["status"], "filled")
+
+    def test_an_attached_stop_rests_only_after_a_full_fill(self):
+        with self.assertRaises(BrokerError):
+            self.broker.place("NVDA", "buy", "limit", 3, limit_price=100, attached_stop=94)
+        broker = Broker.init(self.path, cash=1000.0, quotes={"NVDA": 100.0}, attached_stops=True)
+        broker.place("NVDA", "buy", "limit", 4, limit_price=100, attached_stop=94)
+        stop = broker.orders("open")[0]
+        self.assertEqual((stop["side"], stop["quantity"], stop["stop_price"], stop["time_in_force"]),
+                         ("sell", 4, 94, "gtc"))
+        broker.fault("fill", "partial")
+        broker.place("NVDA", "buy", "limit", 4, limit_price=100, attached_stop=94)
+        self.assertEqual(len([o for o in broker.orders("open") if o["side"] == "sell"]), 1)
 
     def test_a_slow_cancel_can_fill_more_shares_before_it_settles(self):
         self.broker.fault("fill", "partial")

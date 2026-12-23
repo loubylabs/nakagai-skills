@@ -14,7 +14,7 @@ Eight open-source skills that teach Claude, Codex, Grok and other agents to use
 stock signals, Congress and insider filings, news, full-market screens, and a test of
 your own idea on past prices.
 
-The skills are plain Markdown. They run no code on your computer. They tell the agent
+The skills are plain Markdown. They contain no programs. They tell the agent
 which Nakag.ai tool to call, in what order, and how to report it: every fact with its
 source and its date, and no advice.
 
@@ -119,7 +119,8 @@ Then connect the Nakag.ai MCP server at `https://api.nakag.ai/mcp/`. The
    - `auto`: it sends an order inside your plan with no question, and tells you after. Auto
      is open for practice accounts only for now, and your agent buys only when your broker
      itself shows that the account is a practice account.
-4. It writes every order in a journal on your computer, and reports each order, sale and
+4. It writes every order in a journal on your computer (with a small lock file beside it while a
+   run works, so that two runs never trade at once), and reports each order, sale and
    skipped stock to your Trading page with what it checked.
 
 Switching the plan off stops new buys. Open positions still get their stops and exits: with no

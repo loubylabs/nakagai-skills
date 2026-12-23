@@ -27,6 +27,8 @@ def parser() -> argparse.ArgumentParser:
     init.add_argument("--account-number", default="PA0000001")
     init.add_argument("--real", action="store_true",
                       help="the account read says it is not a practice account")
+    init.add_argument("--attached-stops", action="store_true",
+                      help="a limit buy can carry its stop")
 
     commands.add_parser(
         "account", help="read the account number, the practice flag, cash and buying power")
@@ -36,6 +38,8 @@ def parser() -> argparse.ArgumentParser:
     commands.add_parser("positions", help="read open positions")
     orders = commands.add_parser("orders", help="read orders; --status open for open ones")
     orders.add_argument("--status", default="")
+    order = commands.add_parser("order", help="read one order by its id")
+    order.add_argument("order_id")
 
     place = commands.add_parser(
         "place", help="send a limit, market or stop order; a stop order rests at the broker")
@@ -46,6 +50,9 @@ def parser() -> argparse.ArgumentParser:
     place.add_argument("--limit-price", type=float)
     place.add_argument("--stop-price", type=float)
     place.add_argument("--time-in-force", default="day", choices=("day", "gtc"))
+    place.add_argument("--attached-stop", type=float, metavar="PRICE",
+                       help="a stop, gtc, sent with a limit buy; works only when the account "
+                            "read says attached_stops true")
 
     cancel = commands.add_parser("cancel", help="cancel one open order")
     cancel.add_argument("order_id")
@@ -71,11 +78,14 @@ def run(args: argparse.Namespace):
     if args.command == "init":
         quotes = dict(pair.split("=", 1) for pair in args.quote)
         Broker.init(path, cash=args.cash, quotes={k: float(v) for k, v in quotes.items()},
-                    account_number=args.account_number, practice=not args.real)
+                    account_number=args.account_number, practice=not args.real,
+                    attached_stops=args.attached_stops)
         return {"ok": True}
     broker = Broker(path)
     if args.command == "account":
         return broker.account()
+    if args.command == "order":
+        return broker.order(args.order_id)
     if args.command == "clock":
         return broker.clock()
     if args.command == "user-trade":
@@ -91,7 +101,7 @@ def run(args: argparse.Namespace):
     if args.command == "place":
         return broker.place(args.symbol, args.side, args.type, args.quantity,
                             limit_price=args.limit_price, stop_price=args.stop_price,
-                            time_in_force=args.time_in_force)
+                            time_in_force=args.time_in_force, attached_stop=args.attached_stop)
     if args.command == "cancel":
         return broker.cancel(args.order_id)
     if args.command == "fault":

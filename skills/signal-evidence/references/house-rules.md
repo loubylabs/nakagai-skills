@@ -27,7 +27,8 @@ adviser. Nakag.ai sends no order and holds no broker login.
   and reports it after. In `ask` it asks first. In `off` it sends no buy. The exits of a
   position follow the mode it was opened in, also after the plan is off.
 - The plan is the user's. Never suggest a rule, a stock or a size as a good one.
-- Every position the plan opens has a stop order at the broker.
+- Every position the plan opens gets a stop order at the broker, or is sold, or is reported to the
+  user as a position with no stop.
 - `report_trade` records what already happened at the broker. It is not an order, and only
   `trade-my-plan` calls it.
 - Inside `trade-my-plan`, the order sentence and the report give the rule's levels and the
@@ -124,4 +125,6 @@ the scanner reads.
 If you have no Nakag.ai tools, the user has not connected Nakag.ai. Tell them it takes a
 free account and about one minute, and give this link:
 https://www.nakag.ai/tutorials/connect-claude?utm_source=skills&utm_campaign=pack
-Then stop. Do not answer from memory or from a web search in place of the tools.
+Then stop. Do not answer from memory or from a web search in place of the tools. One exception:
+when `trade-my-plan` has a journal, it still runs the stops and exits of the open positions at the
+broker, as its own text says.

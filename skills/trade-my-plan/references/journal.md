@@ -7,8 +7,9 @@ the broker differ, the broker is right.
 
 Add to the journal. Do not rewrite old entries, except to fill the fields of an entry
 that are still empty (the fill, the stop order's id, the sale, the exit), to add the notes that
-the rules below name, and to change `status`, the `sale` result, `reported`, and the mark on a report line in the Log. When a stop is
-placed again, or a second stop covers more shares, add a new `stop` line under the old one.
+the rules below name, and to change `status`, the result in a `stop` or `sale` line, `reported`,
+and the mark on a report line in the Log. When a stop is placed again, or a second stop covers more
+shares, add a new `stop` line under the old one.
 
 The file has three parts, in this order:
 
@@ -32,29 +33,48 @@ and `stop orders refused: <date>, <reason>` while that holds; empty before the f
 
 ## The lock
 
-The `running:` line says which run is at work: `running: <run id>, <date and time now> ET`.
+The lock is the file `trade-journal.lock` beside the journal. It holds one line: `<run id>, <date
+and time now> ET`. The journal carries the same words in its `running:` line, for people to read.
 
-**Take it:**
+A lock is **dead** when its time is 20 minutes old or more, cannot be read, or is more than 2 minutes
+later than now. Any other lock of another run is **alive**.
 
-1. Read the journal. If it does not exist, make it with its three empty parts.
-2. A `running:` line of another run, less than 20 minutes old: that run holds the lock. Stop.
-   Leave its line.
-3. No line, or a line 20 minutes old or more: that run is dead. Read the file once more right
-   before you write. If it changed since point 1, start again at point 1. If not, put your own
-   line in place of the old one.
-4. Wait about 15 seconds and read the file again. Two runs can write at the same moment. You hold
-   the lock only when there is exactly one `running:` line and it is yours. In every other case
-   you do not hold it: remove your own line if it is there, never the other one, and stop.
+**Take it, with a shell.** Making the file must fail when the file exists, so that only one of two
+runs can win. In the journal's folder:
 
-**Refresh it:** read the line first. If it is yours, write the time now in it. For the time now,
-call `get_mandate` again; in an outage of Nakag.ai, read only the broker's clock. If the line is
-not yours, or is gone, another run took over: stop at once and send nothing more.
+```
+( set -C; echo "<run id>, <time> ET" > trade-journal.lock )
+```
 
-**Check it:** read the line. The same rule holds if it is not yours.
+1. The command works: go to point 4.
+2. It fails, and the lock in the file is alive: another run holds it. Stop, and leave the file.
+3. It fails, and the lock is dead: delete the file and run the command once more. If it fails now,
+   another run won: stop. If it works, wait about 15 seconds and read the file. If it is not your
+   line, stop.
+4. Read the journal. If it has a `running:` line that is alive and not yours, delete your file and
+   stop. If not, put your own `running:` line in place of every old one. If there is no journal yet,
+   write the line when step 1 makes it.
 
-**Remove it:** delete your own line, never one of another run. It is the last change of the run.
-After it you send no order and write nothing in the journal. Only the message to the user comes
-later.
+**Take it, with no shell.** If you can only read and write files, the `running:` line is the lock:
+
+1. Read the journal. A line of another run that is alive: stop, and leave it.
+2. Read the file once more right before you write. If it changed, start again. If not, put your own
+   line in place of every dead one.
+3. Wait about 15 seconds and read the file again. You hold the lock only when there is exactly one
+   `running:` line and it is yours. If not, remove your own line, never the other one, and stop.
+   With no journal yet, do these points when step 1 makes it, before any order.
+
+**Check it:** read the lock file, or the `running:` line when there is no lock file. If it is yours,
+go on. If it is not yours, or is gone, another run took over: stop at once, send nothing more and
+write nothing more. Tell the user that this run lost its lock, and what it had already sent, with
+the order ids.
+
+**Refresh it:** check it first. Then write the time now in the lock file and in the `running:` line.
+For the time now, call `get_mandate` again. In an outage, read only the broker's clock.
+
+**Remove it:** delete your `running:` line, and then your lock file, never one of another run. It is
+the last change of the run. After it you send no order and write nothing. Only the message to the
+user comes later.
 
 ## An order entry
 
@@ -86,8 +106,8 @@ settles it.
   `filled`, `cancelled, 1 share filled`, `refused`, `open` (it can still fill), `not found` (it
   may be at the broker), or `not sent` (you know that you did not send it); and add the broker
   order id at the end)
-- exit: (empty until shares are sold) shares, price, date, order id, reason (stop | sessions |
-  target | no_stop | owner)
+- exit: (empty until shares are sold) shares, price, date, order id, dollars won or lost on these
+  shares, reason (stop | sessions | target | no_stop | owner)
 - result: (empty until closed) dollars won or lost
 - reported: order yes, fill yes, exit not yet
 ```
@@ -100,6 +120,9 @@ Rules:
   gives it.
 - `rule's levels` are the signal's own `stop` and `target`, each rounded down to the cent. A
   missing stop is placed from this line.
+- Write a `stop` line **before** you send the stop, with the word `sending`, the shares, the price
+  and the time. Then put the broker's order id in place of `sending`, or `not found`. A line with no
+  id is how a later run knows that a late stop is yours.
 - `opened in` is `plan.mode` at the buy. It decides, for as long as the position is open,
   whether a sale needs a question. Never change it.
 - `exit plan` holds `plan.sessions` and `plan.target` as they are at the buy. When
@@ -109,21 +132,21 @@ Rules:
 - `exit by` is the date of the last session in `exit plan`, counted from the fill.
 - Every price and id comes from the broker's own answer, read back. Never write a fill
   from your request.
-- To write an exit means three things: fill the `exit` line, fill `result`, and, when no share
-  of the position is left, set `status: closed`. The reason in `exit` is the one in the `sale`
+- To write an exit means: fill the `exit` line and, when no share of the position is left, fill
+  `result` and set `status: closed`. The reason in `exit` is the one in the `sale`
   line, `stop` when the stop order filled, or `owner` when the user sold at the broker or told
   you to sell.
 - When two orders sold the shares of one position, write one `exit` line for each. Write it only
   when that order is final.
 - `status: not sent` on a buy means that the broker showed no such order. It can still appear
   late: the skill's step 1 looks for it again. When it filled, set the status to `open`.
-- `result` is the exit dollars minus the entry dollars for the shares sold. Do not
-  estimate it for an open position.
+- The dollars in an `exit` line are its price minus the fill price of the buy, times its shares. Do
+  not estimate them for shares that are not sold.
 - For a buy that did not fill at all, write "none" in `fill`, `stop`, `exit by`, `exit` and
   `result`, and `fill none, exit none` in `reported`.
 - When a buy fills in part, `fill` has the shares that filled. When a stop fills shares while you
   cancel it for a sale, change the share count in the `sale` line to what you really sent.
-- `result` is one total for all `exit` lines. The `exit` mark in `reported` is `yes` when all
+- `result` is the sum of all `exit` lines, written when no share is left. The `exit` mark in `reported` is `yes` when all
   exits of the entry are taken.
 - When a stop ends without filling, add `cancelled <date>` at the end of its line.
 - When the user holds more shares of the stock than the plan, add `user holds more: <count>, since
@@ -173,9 +196,9 @@ the mark in the order entry to `yes` if it has one.
 - **New orders today:** entries dated today, whatever their status, `not sent` left out.
 - **Money in open positions:** the shares left times the fill price, for each open entry. For an
   entry that says `sending`, the shares in the `buy` line times its limit.
-- **Loss today:** add the `result` of each entry closed today that lost money. Leave out
-  the entries that won. A $60 loss and a $50 gain are a loss today of $60. If a `result` today is
-  `not known`, count `day_loss_stop` as reached.
+- **Loss today:** add the dollars of each `exit` line dated today that lost money, also in an entry
+  that still has shares left. Leave out the lines that won. A $60 loss and a $50 gain are a loss
+  today of $60. If the price of an exit today is `not known`, count `day_loss_stop` as reached.
 - **Closed:** an entry is closed when no shares are left: its stop, its sale, or the user's own
   sale filled at the broker. Read the orders. Do not decide it from the share count alone.
 - **Sessions open:** market sessions from the fill date to today. The fill date counts as
