@@ -32,7 +32,7 @@ Claude app and Claude Code steps are under [Install](#install).
 > signal line, on daily bars. This is a count on past prices. It is hindsight, and it
 > reads no stops, fees or profit.
 >
-> | | |
+> | NVIDIA, daily bars | Count |
 > |---|---|
 > | Calls the rule made | 27 |
 > | Beat the S&P 500 over the next 10 sessions | 14 of 27 |
