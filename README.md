@@ -108,7 +108,7 @@ Then connect the Nakag.ai MCP server at `https://api.nakag.ai/mcp/`. The
 `trade-my-plan` is the one skill that sends orders. It works like this:
 
 1. You choose your agent on your
-   [Trading page](https://app.nakag.ai/agent/trading?utm_source=skills&utm_campaign=pack)
+   [Trading page](https://www.nakag.ai/agent/trading?utm_source=skills&utm_campaign=pack)
    and set its plan once: your broker account, your rules, your stocks, the dollars for each
    order, your limits. Each agent has its own plan.
 2. Your agent reads the plan and the signals that fired today from your rules, and checks

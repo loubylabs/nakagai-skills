@@ -1,7 +1,7 @@
 # The trading plan
 
 The user sets the plan on their Trading page, after choosing the agent there:
-https://app.nakag.ai/agent/trading?utm_source=skills&utm_campaign=pack
+https://www.nakag.ai/agent/trading?utm_source=skills&utm_campaign=pack
 
 Each agent has its own plan. You read only yours.
 

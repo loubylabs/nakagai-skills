@@ -50,7 +50,7 @@ No options, no crypto, no margin, no short selling.
 The plan is the `plan` block in the answer of `get_mandate`. That is the only source. It is
 always your own plan: each of the user's agents has its own plan and its own broker account.
 `references/plan.md` says what each key means. The user chooses the agent and sets every key
-at https://app.nakag.ai/agent/trading?utm_source=skills&utm_campaign=pack
+at https://www.nakag.ai/agent/trading?utm_source=skills&utm_campaign=pack
 
 You cannot write or change the plan, and there is no tool for it. If the user asks you to
 set it up or change it, give them that link and explain a key when they ask. Never offer a
