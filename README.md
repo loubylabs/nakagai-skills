@@ -9,7 +9,7 @@
 
 **Ask your AI agent about any stock, and get facts with a source and a date.**
 
-Eight open-source skills that teach Claude, Codex, Grok and other agents to use
+Ten open-source skills that teach Claude, Codex, Grok and other agents to use
 [Nakag.ai](https://www.nakag.ai/?utm_source=skills&utm_campaign=pack): free technical
 stock signals, Congress and insider filings, news, full-market screens, and a test of
 your own idea on past prices.
@@ -55,7 +55,19 @@ counts what happened and shows the count beside the baseline.
 | "Find small caps where an insider bought and short interest is high." | `market-screen` |
 | "Has this signal worked on this stock before?" | `signal-evidence` |
 | "Test this idea on NVIDIA: buy when RSI crosses back above 30." | `test-an-idea` |
+| "Compare the rules on my signal sources for my stocks." | `compare-my-rules` |
 | "Trade my plan." | `trade-my-plan` |
+| "Review my trades from this week." | `review-my-trades` |
+
+Two of these go before and after a trading plan. Longer prompts for them:
+
+> **Before you set the plan** (`compare-my-rules`): Compare the rules on my signal sources
+> for NVIDIA, AMD and Micron. Show how often each one's past calls beat SPY, beside any
+> ordinary day. Tell me the cost before you test anything. I will choose.
+
+> **After it has run** (`review-my-trades`): Review my trades since the plan started. Show
+> each closed trade with its prices and why it was sold, what is open now with its stop,
+> and what was passed and why. Use my broker's record, and tell me where the journal differs.
 
 ## Before you start
 
@@ -63,7 +75,8 @@ You need a free Nakag.ai account. It takes about one minute and no card.
 [Make one here](https://www.nakag.ai/tutorials/connect-claude?utm_source=skills&utm_campaign=pack).
 
 A free account gives 20 credits a month. One answer from these skills uses about 0.1 to
-1 credit. A test of an idea costs 1 credit, and a free account has 5 tests a day.
+1 credit. A test of an idea costs 1 credit, and a free account has 5 tests a day. A
+comparison of many rules can use more, so your agent tells you the cost and asks first.
 
 ## Install
 
@@ -171,7 +184,7 @@ the skill does in a run. It says nothing about whether the trades made or lost m
 ## What these skills will not do
 
 - They give no advice and no forecasts. They report stored facts.
-- Seven of them place no orders. `trade-my-plan` sends orders only through your own
+- Nine of them place no orders. `trade-my-plan` sends orders only through your own
   broker connection, and only inside the plan you set on Nakag.ai. Nakag.ai sends no order
   and holds no broker login.
 - They promise no result. A past record is a count of what happened, shown beside its
