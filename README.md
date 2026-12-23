@@ -1,12 +1,48 @@
+<p align="center">
+  <img src="assets/banner.png" alt="Nakag.ai skills: ask your agent about any stock. The picture shows a test of a MACD rule on NVIDIA: 27 calls, 14 of 27 beat the S&P 500 over the next 10 sessions, against 380 of 717 on any day." width="100%">
+</p>
+
 # Nakag.ai skills
 
-Skills that teach your AI agent to use [Nakag.ai](https://www.nakag.ai/?utm_source=skills&utm_campaign=pack):
-free technical stock signals, Congress and insider filings, news, full-market screens,
-and a test of your own idea on past prices, sent to you and your agent.
+[![check](https://github.com/loubylabs/nakagai-skills/actions/workflows/check.yml/badge.svg)](https://github.com/loubylabs/nakagai-skills/actions/workflows/check.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-1a1a1a.svg)](LICENSE)
+
+**Ask your AI agent about any stock, and get facts with a source and a date.**
+
+Eight open-source skills that teach Claude, Codex, Grok and other agents to use
+[Nakag.ai](https://www.nakag.ai/?utm_source=skills&utm_campaign=pack): free technical
+stock signals, Congress and insider filings, news, full-market screens, and a test of
+your own idea on past prices.
 
 The skills are plain Markdown. They run no code on your computer. They tell the agent
 which Nakag.ai tool to call, in what order, and how to report it: every fact with its
 source and its date, and no advice.
+
+```
+npx skills add loubylabs/nakagai-skills
+```
+
+Claude app and Claude Code steps are under [Install](#install).
+
+## An example
+
+> **You:** Test this idea on NVIDIA: buy when MACD crosses above its signal line.
+>
+> **Your agent:** I read that as: long when the MACD line (12, 26, 9) crosses above its
+> signal line, on daily bars. This is a count on past prices. It is hindsight, and it
+> reads no stops, fees or profit.
+>
+> | NVIDIA, daily bars | Count |
+> |---|---|
+> | Calls the rule made | 27 |
+> | Beat the S&P 500 over the next 10 sessions | 14 of 27 |
+> | Any day, same stock | 380 of 717 |
+>
+> On this stock, the rule did not do better than an ordinary day.
+> Source: Nakag.ai `test_rule`, read 2026-12-22.
+
+That is the point of the pack. Your agent does not tell you that an idea is good. It
+counts what happened and shows the count beside the baseline.
 
 ## What you can ask
 
@@ -57,6 +93,15 @@ npx skills add loubylabs/nakagai-skills
 
 Then connect the Nakag.ai MCP server at `https://api.nakag.ai/mcp/`. The
 [pairing page](https://app.nakag.ai/agent/pairing) gives a ready command for your agent.
+
+## What is open, and what is hosted
+
+- **This pack is open source (MIT).** It is plain Markdown. Read it, fork it, change it.
+- **The rule engine is open source (MIT):**
+  [`loubylabs/nakagai`](https://github.com/loubylabs/nakagai). It holds the rule
+  language that `test-an-idea` writes.
+- **The data service is hosted** at `api.nakag.ai`. It stores the prices and the
+  filings, and it runs the scans. It needs the free account above.
 
 ## Trading your own plan
 
