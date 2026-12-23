@@ -15,7 +15,7 @@ Read `references/house-rules.md` first. Its rules come before these steps.
 Say this to the user in one or two sentences before you show it.
 
 - It counts how often each rule's past calls on a stock beat SPY over the next 10 sessions,
-  and shows the stock's ordinary rate beside it.
+  and shows the same count for any ordinary day beside it.
 - It is hindsight. It reads no stops, targets, fills, fees or profit.
 - The more rules and stocks you read, the more likely it is that one count is high by chance.
 
