@@ -138,6 +138,36 @@ with a folder). Nakag.ai is not part of the broker connection.
 It works only when it runs. Between runs, the stop order at your broker is the one guard.
 Nothing in it says a trade will make money, and you can lose the money in your plan.
 
+### A real run
+
+This is one scheduled run in `auto` mode on a broker practice account (no real money), on
+2026-12-23. Nobody was at the keyboard. The plan allowed $1,000 for each order and 3 new
+orders a day. The report is shortened.
+
+> **Your agent:** Auto mode is on. Practice account. I bought 2 stocks, and both have a stop
+> (an order that sells if the price falls). You do not need to do anything.
+> I read 58 signals. 4 stocks matched, and you had 3 new orders left.
+>
+> **AMD:** Buy 2 shares at a limit (top price) of $476.69. Stop at $406.97, the rule's
+> level. Turnaround Tuesday, 09:45 ET bar. It did not fill in 5 minutes, so I cancelled it.
+>
+> **MU:** Buy 1 share at a limit of $773.62. Stop at $650.18, the rule's level. Filled at
+> $773.60. Past 21/38, any day 423/742.
+>
+> **MRVL:** Buy 6 shares at a limit of $161.17. Stop at $136.16, the rule's level. Filled
+> at $160.89. Past 25/43, any day 398/742.
+>
+> "Past" counts times a stock beat SPY over 10 market days. It looks backward.
+> **Skipped:** DELL, because of the 3 orders a day limit.
+> **Open now:** MU, stop $650.18. MRVL, stop $136.16.
+>
+> The plan is yours. I pick no stock, rule, or amount. Nakag.ai keeps the record. I send
+> orders to your broker. No order is sure to make money.
+
+The Trading page showed the same run: each order, each fill with its stop, the order that
+did not fill, and the stock that was skipped, each with the agent's reason. This shows what
+the skill does in a run. It says nothing about whether the trades made or lost money.
+
 ## What these skills will not do
 
 - They give no advice and no forecasts. They report stored facts.
