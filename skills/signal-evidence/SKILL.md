@@ -13,24 +13,20 @@ Read `references/house-rules.md` first. Its rules come before these steps.
 
 ## Step 1: find the signal's id
 
-Only `get_signals` returns a signal's `id`.
+In `get_signals`, each strategy in a bar's `rules` has its own `id`.
 
 1. Use a signal already in this conversation if there is one.
-2. If not, call `get_signals(since="1d")`. The read has no stock filter, so keep only the
-   signals for the stock the user named. Read `withheld` too: if `withheld.count` is above
-   zero, say that signals exist and were held back.
-3. If the stock has no signal in that window, call `get_signals(since="3d")` once. This
-   covers a weekend or a market holiday. Never use a wider window: a week can be
-   thousands of signals.
-4. If there is still no signal, say so, say that you read the last 3 days, and stop. Ask
-   the user which signal they mean if they have one in mind.
+2. If not, and the user named a stock, call `get_signals(symbol="<TICKER>")`. It covers the
+   last 7 days. If the signal the user means is not there and the answer has `next_page`,
+   read on.
+3. If the user named no stock, call `get_signals(since="3d")` once.
+4. Read `withheld` too: if `withheld.count` is above zero, say that signals exist and were
+   held back.
+5. If `total` is 0, give the `say` line of `reason` and stop. Ask the user which signal they
+   mean if they have one in mind.
 
-This read also moves your place forward. A later `get_signals()` with no window shows
-only signals newer than the ones you just read, so keep what you read.
-
-If the user did not say which signal, take the one on the newest bar (`bar_ts`). If
-several strategies fired on that bar in the same direction, they are one item: check up
-to 3 of them and say which ones you took.
+If the user did not say which signal, take the newest bar listed (`bar_ts`). The strategies in
+one bar's `rules` are one item: check up to 3 of them and say which ones you took.
 
 ## Step 2: read it
 
@@ -69,7 +65,8 @@ its `baseline`.
 Say how old the signal is. `bar_ts` is the time the signal's bar closed. A signal from
 before a weekend or an overnight gap is old.
 
-If the same bar has a signal in the opposite direction, say that the strategies disagree.
+If the signal's entry is `mixed`, say that the strategies disagree in that session, and give
+its `long` and `short` counts.
 
 ## When the user asks for odds
 
@@ -86,5 +83,5 @@ ranking of what will do well.
 - Do not give a past win count without its baseline.
 - Do not call a gap over the baseline an edge, an advantage or a probability.
 - Do not give the signal's `entry`, `stop` or `target` unless the user asks for the rule's
-  levels. Never pass on an option hint from `expressions`.
+  levels.
 - Do not soften a weak or missing record. The user is deciding with money.

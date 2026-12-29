@@ -52,25 +52,29 @@ not run now.
 Nakag.ai shows the stored record of a rule on a stock only beside a signal that fired. Look
 for one:
 
-1. Call `get_signals(since="3d")` once. Read `withheld` too, as the house rules say. This read
-   also moves your place forward: a later `get_signals()` with no window shows only newer
-   signals.
-2. For each rule and stock, take the newest signal whose `strategy` is the `play`, whose
-   `symbol` is the stock, and whose `direction` is `LONG`. The plan buys only, so the short
-   side is not part of this comparison.
+1. Call `get_signals(symbol="<TICKER>", limit=25)` once for each stock. It covers the last 7
+   days. If the answer has `next_page`, read on until there is none. Read `withheld` too, as
+   the house rules say. `not_found` means that the stock is not on the user's watchlist: it has
+   no signal to read. The answer holds only rules on the user's signal sources.
+2. For each rule and stock, look in the bars whose `side` is `LONG` for the newest one with a
+   `rules` item whose `rule` is the `play`. Take that item's `id`. The plan buys only, so the
+   short side is not part of this comparison.
 3. Call `analyze_signal(signal_id)` once for each of them. The answer is long. Read only
    `record.past`, and leave the rest alone.
 
-Each read is a small part of a credit: 10 reads cost 1. If step 3 needs more than 10 calls of
-`analyze_signal`, say how many reads and about how many credits that is, and ask before you
-start.
+An entry with `more` left some bars out. A rule you did not find on that stock may have fired in
+one of them: say "no signal I could read", never "it did not fire".
+
+Each read is a small part of a credit: 10 reads cost 1. If the stocks in point 1 and the calls in
+point 3 come to more than 10 reads, say how many reads and about how many credits that is, and
+ask before you go on.
 
 `live_symbol` and `live_play` count other things: all rules on one stock, and one rule on all
 stocks. Do not put them in this table.
 
 ## Step 4: offer a test for what is missing
 
-A rule and a stock with no signal in those 3 days have no record you can read for free. That
+A rule and a stock with no signal you found in those 7 days have no stored record you can read. That
 does not mean there is none. `test_rule` can count it from the stored prices.
 
 It costs 1 credit for each rule on each stock. A Free account has 5 tests a day and a Pro

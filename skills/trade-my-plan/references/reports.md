@@ -43,7 +43,7 @@ Leave an optional key out when you have no value for it: never send null.
 | `exit` | `shares`: the count that order sold; `price`: its fill price; `broker_order_id`: the id of the order that sold them; `cause` | |
 | `skip` | `cause` | `rule`: the `play` id |
 | `alert` | `what`: what happened, in plain words, 200 characters at most | |
-| `run` | `phase`: `clock.phase`, or `rth` when the broker's clock showed regular hours in an outage; `signals_read`: how many signals `get_signals` returned; `matched`: how many matched stocks step 4 found, before any skip, block or limit; `sent`: how many buys the broker accepted in this run | |
+| `run` | `phase`: `clock.phase`, or `rth` when the broker's clock showed regular hours in an outage; `signals_read`: how many signals you read, counted as step 4 says; `matched`: how many matched stocks step 4 found, before any skip, block or limit; `sent`: how many buys the broker accepted in this run | |
 
 When a run ended before step 4, `signals_read`, `matched` and `sent` are 0.
 

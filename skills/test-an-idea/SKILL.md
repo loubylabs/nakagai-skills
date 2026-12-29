@@ -35,8 +35,8 @@ compares a left side with a right side.
  ]}}
 ```
 
-To learn the shape for another indicator, call `list_plays` and then `get_play(name)`
-for a strategy close to the idea. Its `spec` is a working rule. Use it as the model.
+To learn the shape for another indicator, call `list_plays`, which gives one line for each
+strategy, and then `get_play(name)` with the `id` of one close to the idea. Its `spec` is a working rule. Use it as the model.
 Both calls are free.
 
 Write only what the user said. If the idea is unclear ("when it looks strong"), ask what
