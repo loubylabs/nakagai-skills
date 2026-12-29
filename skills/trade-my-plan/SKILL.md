@@ -114,8 +114,8 @@ broker. If they tell you to sell one position, step 2 sells it.
 
 ### The rules in the plan
 
-`plan.rules` is a list of `{play, label}`. A signal names its strategy in `strategy`, and
-that is the `play` id. Match on `play` only. Use the `label` when you talk to the user. A
+`plan.rules` is a list of `{play, label}`. `get_signals` names a signal's strategy in `rule`,
+and that is the `play` id. Match on `play` only. Use the `label` when you talk to the user. A
 rule whose `label` is null has left the user's signal sources: it cannot fire. Trade nothing
 from it, and say so in the report as step 10 says.
 
@@ -273,22 +273,34 @@ Say which limit.
 
 ### Step 4: scout
 
-Call `get_signals(since="today")`. Read `withheld` first, as the house rules say. A
-withheld signal is never traded. If the call fails, or its answer is an error, there are no buys in
-this run. Say so.
+Call `get_signals(since="today", limit=25)`. While an answer has `next_page`, call again with the
+same arguments and `page` set to it, until there is none. Read `withheld` first, as the house rules
+say. A withheld signal is never traded. If a call fails, or an answer is an error or has no
+`entries`, there are no buys in this run. Say so.
+
+Each entry is one stock (`symbol`) in one session. Its `signals` are bars, each with a `side`, a
+`bar_ts` and its `rules`. One item in `rules` is one signal: `rule` is its strategy and `id` is its
+signal id. The number of signals you read is the sum of `long` and `short` over all entries.
+
+**Bars that were left out.** An entry can list only a part of its bars. When the stock is in
+`plan.stocks`, `long` is above 0, and the entry has `more` or a bar with fewer `rules` than its
+`agree`, call `get_signals(symbol=<the stock>, since="today", limit=25)`, and use that answer for
+the stock. If this call fails, there is no order for that stock. If bars or rules are still left
+out, work with the ones listed, and say in the report that not every signal on that stock could
+be read.
 
 A signal **matches** when all of these are true:
 
-- its `strategy` is the `play` of one of `plan.rules`, and that rule's `label` is not null;
-- its `direction` is `LONG`;
-- its `symbol` is in `plan.stocks`;
+- its `rule` is the `play` of one of `plan.rules`, and that rule's `label` is not null;
+- the `side` of its bar is `LONG`;
+- the `symbol` of its entry is in `plan.stocks`;
 - the stock was not bought or sold today. It was when the journal shows any order for it dated
   today: an order entry of any status, a sale, or an exit, a filled stop included. An exit
   counts also when the position is older, and also when it happened in this run. A skip line is
   not an order.
 
 **One item for each stock.** If more than one matching signal is on the same stock, take the
-one with the earliest `bar_ts`, and use its `stop` and `target`. If two have the same
+one with the earliest `bar_ts`. Step 6 reads its `stop` and `target`. If two have the same
 `bar_ts`, take the one whose rule is listed first in the plan. Drop the others. What is left
 is the list of matched stocks.
 
@@ -307,7 +319,8 @@ orders left is the smaller of two: `max_new_orders_a_day` minus the new orders t
 "Send it?" in that order is the user's choice: a no moves on to the next stock. In `auto`,
 take them in that order until a limit is reached. Never rank them by which looks better.
 
-No match: say so in one line, and say how many signals you read. Go to step 10.
+No match: say so in one line, and say how many signals you read. When `total` is 0, give the `say`
+line of `reason` too. Go to step 10.
 
 ### Step 5: check each match
 
@@ -315,6 +328,9 @@ If you can start subagents, give each matched stock that is not skipped to one c
 parallel. Use `references/checker-brief.md` as the brief, word for word. A checker has no
 broker tool and sends nothing. If you cannot start subagents, do the same checks yourself,
 one stock at a time. The answer must be the same either way.
+
+When the stock's entry is `mixed`, add one fact to the checker's answer: the user's strategies
+disagree on this stock today, with the `long` and `short` counts.
 
 The checks are facts for the user. They do not veto. The plan decides, with one block:
 
@@ -338,6 +354,12 @@ Finish steps 6 to 9 for one stock before you start the next stock. Before each s
 4. Read the broker's cash again.
 
 ### Step 6: write the order
+
+**The signal's levels.** `get_signals` does not carry them. Call `analyze_signal(signal_id)`
+yourself for this stock, unless you did its checks yourself in step 5 and have the answer. Read
+`stop` and `target` in its `signal` block. There is no order for this stock when the call fails, or
+when the block's `symbol`, `strategy`, `direction` or `bar_ts` is not the one you matched in step
+4. Say which. Never take a level from a checker's words.
 
 - **Limit:** the ask in the broker's own current quote for the stock, rounded down to the cent.
   No other field takes its place. Never use a Nakag.ai price for this: `get_quote` is a display
