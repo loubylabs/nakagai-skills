@@ -23,7 +23,7 @@ user asks what a key means, explain the key. Never offer a value as a good one.
 | `day_loss_stop` | dollars. No new buy today after the sales of plan shares today lost this much, partial sales too |
 | `rules` | a list of `{play, label}`: the strategies that may start a buy. `label` is null when the rule left the user's signal sources |
 | `rules_unverified` | `true` when Nakag.ai could not read the signal sources just now. No buys in this run. A null `label` then says nothing about the rule |
-| `stocks` | the only tickers you may buy. A stock that left the "Agent watching" list gives no signal |
+| `stocks` | the only tickers you may buy. A stock that left the Watchlist gives no signal |
 | `sessions` | how many market sessions a position may stay open. The day of the fill is session 1. The first run in the last of these sessions, or after it, sells the position, but not in the last 20 minutes of the day |
 | `target` | `rule`: also sell at the rule's own target. `none`: no target |
 | `end_date` | the last day of the plan. It may be null in `ask`. It is always there in `auto` |
