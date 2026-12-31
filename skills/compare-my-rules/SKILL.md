@@ -25,8 +25,8 @@ Take the first of these that you have:
 
 1. the stocks the user names;
 2. `plan.stocks`, from the `plan` block in the answer of `get_mandate`;
-3. `symbols` from `get_account_watchlist`. A plan takes only stocks on this list, "Agent
-   watching";
+3. `symbols` from `get_account_watchlist`. A plan takes only stocks on this list, the
+   Watchlist;
 4. if the list is empty, ask.
 
 ## Step 2: the rules

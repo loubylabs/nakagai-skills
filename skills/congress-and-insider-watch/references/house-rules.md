@@ -133,8 +133,8 @@ and tell the user what arrived and where.
 ## Words
 
 Tool names keep their spelling when you call them. When you talk to the user, say
-"strategy" (not play), "signal sources" (not roster), and "Agent watching" for the list
-the scanner reads.
+"strategy" (not play), "signal sources" (not roster), and "Watchlist" for the list the
+scanner reads.
 
 ## When the tools are missing
 

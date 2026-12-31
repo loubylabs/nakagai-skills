@@ -23,6 +23,9 @@ Read `references/house-rules.md` first. Its rules come before these steps.
      https://app.nakag.ai/agent/mandate, or to add the stocks at
      https://app.nakag.ai/watchlist themselves. Then stop.
    - If the list is full, say so and ask which stock to drop. Do not drop one yourself.
+   - To remove a stock the user names, pass it in `drop`: at most 3 in one call, and never
+     the last stock on the list.
+   - Say which stocks you added and removed.
 5. If the answer has a `warm_job_id` that is not empty, the stock is new to Nakag.ai and
    its price history is loading. Call `get_job` with that id once. If it is not done,
    tell the user the history is still loading and that signals start when it finishes.
