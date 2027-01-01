@@ -35,8 +35,9 @@ compares a left side with a right side.
  ]}}
 ```
 
-To learn the shape for another indicator, call `list_plays`, which gives one line for each
-strategy, and then `get_play(name)` with the `id` of one close to the idea. Its `spec` is a working rule. Use it as the model.
+To learn the shape for another indicator, call `list_plays()`, which gives one line for each
+strategy, and then `list_plays(name="<id>")` with the `id` of one close to the idea. Its `spec`
+is a working rule. Use it as the model.
 Both calls are free.
 
 Write only what the user said. If the idea is unclear ("when it looks strong"), ask what
@@ -44,7 +45,7 @@ they mean. Do not fill the gap with your own conditions.
 
 ## Step 2: check it and read it back
 
-Call `describe_signal(spec_json)`. It is free.
+Call `test_rule(spec_json)` with no `symbol`. It tests nothing and is free.
 
 - If `errors` is not empty, fix the JSON from the errors and call it again.
 - When `errors` is empty, read `text` back to the user in one line. Ask if that is their
@@ -52,7 +53,7 @@ Call `describe_signal(spec_json)`. It is free.
 
 ## Step 3: test it
 
-Call `test_rule(idempotency_key, spec_json, symbol)` with one stock and a new UUID. It
+Call `test_rule(spec_json, symbol, idempotency_key)` with one stock and a new UUID. It
 costs 1 credit. A Free account has 5 tests a day and a Pro account has 25.
 
 If the answer has `ok: false`, nothing was charged, except as said below:

@@ -18,11 +18,10 @@ Call these for the one stock. They do not depend on each other, so call them tog
 3. `get_news(symbol, limit=5)`: stored stories of the last 7 days.
 4. `get_sec_events(symbol, days=30)`: new 8-K events, offerings, large stakes.
 5. `get_insider_trades(symbol, days=30)`: open-market buys and sales.
-6. `get_symbol_trend(symbol, days=3)`: what the user's strategies saw on this stock in
-   the last sessions.
+6. `get_signals(symbol="<TICKER>", since="3d")`: what the user's strategies saw on this
+   stock in the last sessions.
    - If it answers `not_found`, the stock is not on the user's watchlist. Say so in one
-     line, and say that adding it starts signals for it. Do not call `scan_symbol` unless
-     the user asks for a scan now: it costs 1 credit.
+     line, and say that adding it starts signals for it.
 
 Add `get_company_facts(symbol)` only when the user asks what the company does or earns.
 
@@ -34,10 +33,8 @@ Add `get_company_facts(symbol)` only when the user asks what the company does or
 - **Technicals.** `as_of` is the bar's time in epoch seconds: turn it into a US Eastern
   date. Use the `SMA 50` and `SMA 200` rows' `value`. Compare them with the price from
   `get_quote`, and say which price you used. Give RSI 14 as a number.
-- **Trend.** Read `trends` first: an entry for a direction has `shape`, `sessions`,
-  `cluster_count` and `confluence_latest` (the number of strategies that agreed at that
-  direction's latest session). Then look through `clusters` for one thing only: whether
-  the other direction also fired in those sessions. Do not list the clusters.
+- **Signals.** One entry is one session. Read `long`, `short` and `mixed` in each, and
+  read `withheld`. Do not list the bars.
 - **News.** Stories are ranked, not sorted by date. Take the newest one or two by
   `publishedAt` that are about this company. Skip a story that only repeats a filing you
   already report.
@@ -52,8 +49,8 @@ Lead with one sentence: the price, the day's change, the session and its time. T
 most five short lines:
 
 - **Chart:** price against the 50-day and 200-day averages, and RSI 14, with the bar's date.
-- **Signals:** each direction's `shape` with its counts, or "not on your watchlist".
-  When both directions fired, say the strategies disagree.
+- **Signals:** the `long` and `short` counts of each session, or "not on your watchlist".
+  When an entry is `mixed`, say the strategies disagree.
 - **News:** one or two headlines with their dates. A headline is not a verified cause.
 - **Filings:** what was filed and when, or "none in 30 days".
 - **Insiders:** buys and sales with role, value and filing date, or "none in 30 days".

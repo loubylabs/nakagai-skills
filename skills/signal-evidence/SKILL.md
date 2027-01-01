@@ -33,7 +33,7 @@ one bar's `rules` are one item: check up to 3 of them and say which ones you too
 Call `analyze_signal(signal_id)` once for each signal you took. The answer is long. Read
 only `signal`, `record` and `derived`. Leave `bars` and `context_bars` alone.
 
-Call `get_play(name)` only if the user asks what the rule looks for.
+Call `list_plays(name="<rule>")` only if the user asks what the rule looks for.
 
 ## The `record` block
 
