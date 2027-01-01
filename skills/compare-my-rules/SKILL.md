@@ -31,20 +31,20 @@ Take the first of these that you have:
 
 ## Step 2: the rules
 
-Call `get_roster`. It lists the user's signal sources: `play`, `label` and `timeframe`. A
+Call `list_plays(mine=true)`. It lists the user's signal sources: `play`, `label` and `timeframe`. A
 plan takes only rules from this list. If the answer has `roster_unavailable`, the read
 failed: say so and stop. It does not mean that the list is empty.
 
 Compare the rules the user names. If they name none, use the rules on the list. If they name
-a rule that is not there, find it with `list_plays`, and say that they have to add it on
+a rule that is not there, find it with `list_plays()`, and say that they have to add it on
 their Signal sources page, https://www.nakag.ai/dashboard/sources, before a plan can hold it.
 
-Call `get_play(name)` once for each rule. It is free. Read `readback`, which says in plain
-words what the rule looks for and ends with its stop and its target, and keep `spec` for step
-4. Neither one is a record: `get_play` carries none.
+Call `list_plays(name="<play>")` once for each rule. It is free. Read `readback`, which says in
+plain words what the rule looks for and ends with its stop and its target, and keep `spec` for
+step 4. Neither one is a record.
 
-A rule marked `custom` is the user's own. `get_play` does not know it: use the `readback` from
-`get_roster`. Nakag.ai stores no past record for it. If it has `not_running`, say that it does
+A rule marked `custom` is the user's own. `list_plays(name=...)` does not know it: use the
+`readback` from `list_plays(mine=true)`. Nakag.ai stores no past record for it. If it has `not_running`, say that it does
 not run now.
 
 ## Step 3: read the stored records
@@ -83,8 +83,8 @@ account has 25. Never start one without a yes:
 > "4 of the 6 have no record I can read. Testing them costs 4 credits and uses 4 of today's
 > tests. Do you want all 4, some of them, or none?"
 
-After the yes, call `test_rule(idempotency_key, spec_json, symbol)` once for each, with a new
-UUID each time. Pass the rule's `spec` from `get_play` exactly as it came. Read the `long` side
+After the yes, call `test_rule(spec_json, symbol, idempotency_key)` once for each, with a new
+UUID each time. Pass the rule's `spec` from step 2 exactly as it came. Read the `long` side
 of the rule, which is the `LONG` entry in `sides`.
 
 - `ok: false`: nothing was charged. `no_history` means that Nakag.ai has no stored history for

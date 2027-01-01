@@ -27,9 +27,8 @@ Read `references/house-rules.md` first. Its rules come before these steps.
      the last stock on the list.
    - Say which stocks you added and removed.
 5. If the answer has a `warm_job_id` that is not empty, the stock is new to Nakag.ai and
-   its price history is loading. Call `get_job` with that id once. If it is not done,
-   tell the user the history is still loading and that signals start when it finishes.
-6. Call `get_roster`. It lists the user's signal sources: the strategies that scan their
+   its price history is loading. Tell the user that signals start when it finishes.
+6. Call `list_plays(mine=true)`. It lists the user's signal sources: the strategies that scan their
    stocks. Give the number of strategies and up to 5 of them by `label`.
 
 ## Report
@@ -42,4 +41,3 @@ Close with one line on what to ask next: "what fired on my watchlist today?"
 ## Do not
 
 - Do not add a stock the user did not name.
-- Do not call `scan_symbol` here. It costs a credit and the scanner reads the list anyway.
